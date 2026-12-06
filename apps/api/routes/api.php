@@ -28,7 +28,6 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::get('/account', [AccountController::class, 'show']);
-        Route::post('/account/link-code', [AccountController::class, 'linkCode'])->middleware('throttle:5,1');
         Route::get('/support-tickets', [SupportTicketController::class, 'index']);
         Route::post('/support-tickets', [SupportTicketController::class, 'store'])->middleware('throttle:10,1');
         Route::get('/support-tickets/{ticket}', [SupportTicketController::class, 'show']);
@@ -45,6 +44,5 @@ Route::prefix('v1')->group(function (): void {
     Route::prefix('integrations/fivem')->middleware(['fivem.signature', 'throttle:120,1'])->group(function (): void {
         Route::post('/heartbeat', [FiveMSyncController::class, 'heartbeat']);
         Route::post('/player-events', [FiveMSyncController::class, 'playerEvents']);
-        Route::post('/link-account', [FiveMSyncController::class, 'linkAccount']);
     });
 });

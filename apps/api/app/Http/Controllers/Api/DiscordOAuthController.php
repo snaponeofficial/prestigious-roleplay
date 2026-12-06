@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Character;
 use App\Models\LinkedAccount;
 use App\Models\Role;
 use App\Models\User;
@@ -63,24 +64,35 @@ class DiscordOAuthController extends Controller
         }
 
         $user = DB::transaction(function () use ($discordUser, $member) {
+            $discordRefHash = $this->privateHash('discord:'.$discordUser['id']);
+            $characters = Character::query()->where('discord_ref_hash', $discordRefHash)->lockForUpdate()->get();
+            $ownerIds = $characters->pluck('user_id')->filter()->unique()->values();
+            abort_if($ownerIds->count() > 1, 409, 'These FiveM characters are linked to conflicting website accounts.');
+
             $linked = LinkedAccount::query()->where('provider', 'discord')->where('provider_user_id', $discordUser['id'])->first();
-            $user = $linked?->user ?? User::query()->create([
+            $existingOwnerId = $ownerIds->first();
+            abort_if($linked && $existingOwnerId && $linked->user_id !== $existingOwnerId, 409, 'This Discord account conflicts with an existing FiveM account link.');
+            $user = $linked?->user ?? ($existingOwnerId ? User::query()->findOrFail($existingOwnerId) : User::query()->create([
                 'name' => $discordUser['global_name'] ?? $discordUser['username'],
                 'email' => 'discord-'.$discordUser['id'].'@accounts.invalid',
                 'password' => Hash::make(Str::random(64)),
-            ]);
+            ]));
             $role = Role::query()->where('slug', 'player')->first();
             if ($role) {
                 $user->roles()->syncWithoutDetaching([$role->id]);
             }
             $this->syncDiscordRoles($user, $member['roles'] ?? []);
-            $avatar = empty($discordUser['avatar']) ? null : "https://cdn.discordapp.com/avatars/{$discordUser['id']}/{$discordUser['avatar']}.png";
-            $metadata = ['username' => $discordUser['username'], 'global_name' => $discordUser['global_name'] ?? null, 'avatar_url' => $avatar, 'guild_roles' => $member['roles'] ?? []];
+            $metadata = ['username' => $discordUser['username'], 'global_name' => $discordUser['global_name'] ?? null, 'guild_roles' => $member['roles'] ?? []];
             LinkedAccount::query()->updateOrCreate(
                 ['provider' => 'discord', 'provider_user_id' => $discordUser['id']],
                 ['user_id' => $user->id, 'metadata' => $metadata, 'verified_at' => now()],
             );
-            $user->playerProfile()->updateOrCreate([], ['display_name' => $discordUser['global_name'] ?? $discordUser['username'], 'avatar_url' => $avatar]);
+            Character::query()->where('discord_ref_hash', $discordRefHash)->whereNull('user_id')->update(['user_id' => $user->id]);
+
+            $profile = $user->playerProfile()->firstOrNew();
+            $profile->display_name ??= $discordUser['global_name'] ?? $discordUser['username'];
+            $profile->avatar_url ??= $characters->pluck('avatar_url')->filter()->first();
+            $profile->save();
 
             return $user;
         });
@@ -103,6 +115,11 @@ class DiscordOAuthController extends Controller
     private function assertConfigured(): void
     {
         abort_unless(config('services.discord.client_id') && config('services.discord.client_secret') && config('services.discord.redirect_uri'), 503, 'Discord authentication is not configured.');
+    }
+
+    private function privateHash(string $value): string
+    {
+        return hash_hmac('sha256', $value, (string) config('integrations.fivem.identifier_pepper'));
     }
 
     private function syncDiscordRoles(User $user, array $discordRoleIds): void

@@ -83,7 +83,7 @@ DISCORD_ROLE_MAP={"discord-role-id":"moderator"}
 
 `DISCORD_ROLE_MAP` maps Discord role IDs to existing application role slugs such as `management`, `administrator`, `moderator`, or `support-staff`. Leave it as `{}` to disable role synchronization. The bot token and OAuth secret remain server-side only.
 
-After signing in at `/account`, a player can generate a ten-minute link code and run `/linkweb CODE` inside FiveM. The server resource verifies the signed request and links only the character currently owned by that connected player.
+When a player joins FiveM with Discord running, the signed server resource synchronizes the server-observed Discord identifier. Signing in at `/account` then finds matching characters automatically; no link command or browser-supplied identifier is used. Profile pictures remain sourced from the stored game/R2 profile rather than Discord.
 
 ## Next milestone
 

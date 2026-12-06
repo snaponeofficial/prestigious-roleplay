@@ -43,4 +43,6 @@ Public visibility is never enabled by the resource. Staff must explicitly set `c
 
 ## Website account linking
 
-Authenticated website players generate a temporary code from `/account`, then run `/linkweb CODE` while connected with the character they own. The resource submits the current server-side ESX identifier through the same signed API channel; no identifier is accepted from the browser or client script. Codes are single-use and expire after ten minutes.
+Account linking is automatic. When a player joins with Discord running, the resource submits the server-observed `discord:` identifier through the signed API channel. Discord OAuth hashes the verified Discord account with the same private pepper and attaches matching characters without accepting identifiers from the browser.
+
+If the ESX player object exposes an HTTPS R2 profile URL in `profile`, `profile_picture`, or `avatar_url`, the resource synchronizes it as the character avatar. Existing `player_profiles.avatar_url` values always take precedence, and Discord avatars are never copied into player profiles.

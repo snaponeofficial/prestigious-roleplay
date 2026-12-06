@@ -5,8 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Str;
 
 class AccountController extends Controller
 {
@@ -29,13 +27,5 @@ class AccountController extends Controller
                 'total' => $user->supportTickets()->count(),
             ],
         ]]);
-    }
-
-    public function linkCode(Request $request): JsonResponse
-    {
-        $code = Str::upper(Str::random(8));
-        Cache::put('fivem-link-code:'.hash('sha256', $code), $request->user()->id, now()->addMinutes(10));
-
-        return response()->json(['data' => ['code' => $code, 'expires_in_seconds' => 600, 'command' => '/linkweb '.$code]]);
     }
 }

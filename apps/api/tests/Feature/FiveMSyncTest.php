@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Character;
+use App\Models\LinkedAccount;
 use App\Models\PlayerSession;
 use App\Models\ServerStatistic;
 use App\Models\ServerStatus;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -48,10 +50,12 @@ class FiveMSyncTest extends TestCase
             'event' => 'character_selected',
             'session_id' => 'session-123',
             'player_ref' => 'license:private-player-identifier',
+            'discord_ref' => 'discord:123456789',
             'character_ref' => 'char:private-character-identifier',
             'first_name' => 'Juan',
             'last_name' => 'Dela Cruz',
             'occupation' => 'mechanic',
+            'avatar_url' => 'https://profiles.example-r2.com/citizen.webp',
             'occurred_at' => now()->toIso8601String(),
         ]]];
 
@@ -60,8 +64,11 @@ class FiveMSyncTest extends TestCase
         $character = Character::query()->firstOrFail();
         $session = PlayerSession::query()->firstOrFail();
         $this->assertSame(64, strlen($character->getRawOriginal('external_ref_hash')));
+        $this->assertSame(64, strlen($character->getRawOriginal('discord_ref_hash')));
+        $this->assertSame('https://profiles.example-r2.com/citizen.webp', $character->avatar_url);
         $this->assertSame(64, strlen($session->getRawOriginal('player_ref_hash')));
         $this->assertDatabaseMissing('characters', ['external_ref_hash' => 'char:private-character-identifier']);
+        $this->assertDatabaseMissing('characters', ['discord_ref_hash' => 'discord:123456789']);
     }
 
     public function test_public_status_reflects_a_recent_heartbeat(): void
@@ -69,6 +76,31 @@ class FiveMSyncTest extends TestCase
         ServerStatus::query()->create(['instance_key' => 'main', 'state' => 'online', 'players_online' => 10, 'max_players' => 128, 'last_heartbeat_at' => now()]);
 
         $this->getJson('/api/v1/server/status')->assertOk()->assertJsonPath('data.state', 'online')->assertJsonPath('data.is_stale', false);
+    }
+
+    public function test_character_is_automatically_linked_to_a_verified_discord_account(): void
+    {
+        $user = User::factory()->create();
+        LinkedAccount::query()->create([
+            'user_id' => $user->id,
+            'provider' => 'discord',
+            'provider_user_id' => '123456789',
+            'verified_at' => now(),
+        ]);
+        $payload = ['events' => [[
+            'event' => 'character_selected',
+            'session_id' => 'automatic-link-session',
+            'player_ref' => 'license:automatic-link-player',
+            'discord_ref' => 'discord:123456789',
+            'character_ref' => 'char:automatic-link-character',
+            'avatar_url' => 'https://profiles.example-r2.com/automatic.webp',
+            'occurred_at' => now()->toIso8601String(),
+        ]]];
+
+        $this->signedPost('/api/v1/integrations/fivem/player-events', $payload)->assertOk();
+
+        $this->assertSame($user->id, Character::query()->firstOrFail()->user_id);
+        $this->assertSame('https://profiles.example-r2.com/automatic.webp', $user->fresh()->playerProfile->avatar_url);
     }
 
     private function signedPost(string $uri, array $payload, ?string $nonce = null)

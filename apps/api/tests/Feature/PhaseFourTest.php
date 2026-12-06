@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Jobs\SendDiscordNotification;
+use App\Models\Character;
 use App\Models\LinkedAccount;
 use App\Models\StaffMember;
 use App\Models\Streamer;
@@ -27,6 +28,14 @@ class PhaseFourTest extends TestCase
         config()->set('services.discord.guild_id', 'guild-1');
         config()->set('services.discord.require_guild_membership', true);
         config()->set('services.discord.role_map', ['role-1' => 'moderator']);
+        config()->set('integrations.fivem.identifier_pepper', 'identifier-pepper');
+        $existingUser = User::factory()->create();
+        $existingUser->playerProfile()->create(['display_name' => 'R2 Citizen', 'avatar_url' => 'https://profiles.example-r2.com/citizen.webp']);
+        Character::query()->create([
+            'user_id' => $existingUser->id,
+            'external_ref_hash' => hash_hmac('sha256', 'char:citizen-one', 'identifier-pepper'),
+            'discord_ref_hash' => hash_hmac('sha256', 'discord:123456789', 'identifier-pepper'),
+        ]);
         Http::fake([
             'discord.com/api/oauth2/token' => Http::response(['access_token' => 'temporary-access-token'], 200),
             'discord.com/api/v10/users/@me' => Http::response(['id' => '123456789', 'username' => 'citizen', 'global_name' => 'Citizen One', 'avatar' => 'avatarhash'], 200),
@@ -41,9 +50,13 @@ class PhaseFourTest extends TestCase
             ->assertJsonStructure(['data' => ['user', 'token']]);
 
         $this->assertDatabaseHas('linked_accounts', ['provider' => 'discord', 'provider_user_id' => '123456789']);
-        $this->assertTrue(LinkedAccount::query()->firstOrFail()->user->hasRole('moderator'));
-        $metadata = json_encode(LinkedAccount::query()->firstOrFail()->metadata);
+        $linked = LinkedAccount::query()->firstOrFail();
+        $this->assertSame($existingUser->id, $linked->user_id);
+        $this->assertTrue($linked->user->hasRole('moderator'));
+        $this->assertSame('https://profiles.example-r2.com/citizen.webp', $linked->user->playerProfile->avatar_url);
+        $metadata = json_encode($linked->metadata);
         $this->assertStringNotContainsString('temporary-access-token', $metadata);
+        $this->assertStringNotContainsString('cdn.discordapp.com', $metadata);
     }
 
     public function test_player_can_create_and_reply_to_their_private_support_ticket(): void

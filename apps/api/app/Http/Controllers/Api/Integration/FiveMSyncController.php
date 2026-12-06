@@ -4,13 +4,13 @@ namespace App\Http\Controllers\Api\Integration;
 
 use App\Http\Controllers\Controller;
 use App\Models\Character;
+use App\Models\LinkedAccount;
 use App\Models\PlayerSession;
 use App\Models\ServerStatistic;
 use App\Models\ServerStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
@@ -63,10 +63,12 @@ class FiveMSyncController extends Controller
             'events.*.event' => ['required', Rule::in(['connected', 'character_selected', 'disconnected'])],
             'events.*.session_id' => ['required', 'string', 'max:120'],
             'events.*.player_ref' => ['required', 'string', 'max:255'],
+            'events.*.discord_ref' => ['nullable', 'string', 'max:255', 'starts_with:discord:'],
             'events.*.character_ref' => ['nullable', 'string', 'max:255'],
             'events.*.first_name' => ['nullable', 'string', 'max:80'],
             'events.*.last_name' => ['nullable', 'string', 'max:80'],
             'events.*.occupation' => ['nullable', 'string', 'max:100'],
+            'events.*.avatar_url' => ['nullable', 'url:http,https', 'max:2048'],
             'events.*.occurred_at' => ['required', 'date'],
         ]);
 
@@ -77,21 +79,6 @@ class FiveMSyncController extends Controller
         });
 
         return response()->json(['data' => ['accepted' => count($data['events'])]]);
-    }
-
-    public function linkAccount(Request $request): JsonResponse
-    {
-        $data = $request->validate([
-            'code' => ['required', 'string', 'size:8'],
-            'character_ref' => ['required', 'string', 'max:255'],
-        ]);
-        $userId = Cache::pull('fivem-link-code:'.hash('sha256', strtoupper($data['code'])));
-        abort_unless($userId, 422, 'The linking code is invalid or expired.');
-        $character = Character::query()->where('external_ref_hash', $this->privateHash($data['character_ref']))->firstOrFail();
-        abort_if($character->user_id && $character->user_id !== $userId, 409, 'This character is already linked to another account.');
-        $character->update(['user_id' => $userId]);
-
-        return response()->json(['data' => ['linked' => true, 'character_id' => $character->id]]);
     }
 
     private function processEvent(array $event): void
@@ -105,11 +92,14 @@ class FiveMSyncController extends Controller
                 ['first_seen_at' => $event['occurred_at']],
             );
             $character->fill(array_filter([
+                'discord_ref_hash' => empty($event['discord_ref']) ? null : $this->privateHash($event['discord_ref']),
                 'first_name' => $event['first_name'] ?? null,
                 'last_name' => $event['last_name'] ?? null,
                 'occupation' => $event['occupation'] ?? null,
+                'avatar_url' => $event['avatar_url'] ?? null,
                 'last_active_at' => $event['occurred_at'],
             ], fn ($value) => $value !== null))->save();
+            $this->linkCharacterFromDiscord($character, $event['discord_ref'] ?? null);
         }
 
         $session = PlayerSession::query()->firstOrCreate(
@@ -135,5 +125,27 @@ class FiveMSyncController extends Controller
     private function privateHash(string $value): string
     {
         return hash_hmac('sha256', $value, (string) config('integrations.fivem.identifier_pepper'));
+    }
+
+    private function linkCharacterFromDiscord(Character $character, ?string $discordRef): void
+    {
+        if (! $discordRef || $character->user_id) {
+            return;
+        }
+
+        $linked = LinkedAccount::query()
+            ->where('provider', 'discord')
+            ->where('provider_user_id', substr($discordRef, 8))
+            ->first();
+        if (! $linked) {
+            return;
+        }
+
+        $character->update(['user_id' => $linked->user_id]);
+        if ($character->avatar_url) {
+            $profile = $linked->user->playerProfile()->firstOrNew();
+            $profile->avatar_url ??= $character->avatar_url;
+            $profile->save();
+        }
     }
 }
