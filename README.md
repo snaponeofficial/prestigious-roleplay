@@ -36,6 +36,12 @@ bun run dev
 
 This starts Laravel at [http://localhost:8000](http://localhost:8000), its queue worker, and Next.js at [http://localhost:3000](http://localhost:3000). Press Ctrl+C once to stop everything.
 
+For a stable tunneled or production-like session without development hot reload, build once and launch all three services with:
+
+```bash
+bun run build && bun run start
+```
+
 Create the initial administrator interactively:
 
 ```bash

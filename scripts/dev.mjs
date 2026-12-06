@@ -6,6 +6,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const children = [];
 let stopping = false;
 const usesProcessGroups = process.platform !== "win32";
+const production = process.argv.includes("--production");
 
 function start(name, command, args, cwd) {
   const child = spawn(command, args, {
@@ -55,7 +56,7 @@ function shutdown(exitCode = 0) {
 process.on("SIGINT", () => shutdown(0));
 process.on("SIGTERM", () => shutdown(0));
 
-console.log("Starting Prestigious City Reborn development services…");
+console.log(`Starting Prestigious City Reborn ${production ? "production" : "development"} services…`);
 start("api", "php", ["artisan", "serve", "--host=127.0.0.1", "--port=8000"], "apps/api");
 start("queue", "php", ["artisan", "queue:work", "--sleep=2", "--tries=3"], "apps/api");
-start("web", "bun", ["run", "dev", "--", "--hostname", "127.0.0.1", "--port", "3000"], "apps/web");
+start("web", "bun", ["run", production ? "start" : "dev", "--", "--hostname", "127.0.0.1", "--port", "3000"], "apps/web");
