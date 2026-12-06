@@ -9,6 +9,8 @@ use App\Models\PatchNote;
 use App\Models\RuleCategory;
 use App\Models\ServerStatistic;
 use App\Models\ServerStatus;
+use App\Models\StaffMember;
+use App\Models\Streamer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -84,5 +86,15 @@ class PublicContentController extends Controller
         $categories = RuleCategory::query()->where('is_published', true)->with(['rules' => fn ($query) => $query->where('is_published', true)])->orderBy('sort_order')->get();
 
         return response()->json(['data' => $categories]);
+    }
+
+    public function staff(): JsonResponse
+    {
+        return response()->json(['data' => StaffMember::query()->where('is_public', true)->orderBy('department')->orderBy('sort_order')->get()]);
+    }
+
+    public function streamers(): JsonResponse
+    {
+        return response()->json(['data' => Streamer::query()->where('is_public', true)->orderByDesc('is_featured')->orderByDesc('is_live')->get()]);
     }
 }

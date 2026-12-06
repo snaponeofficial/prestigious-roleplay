@@ -10,6 +10,7 @@ use App\Models\ServerStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
@@ -76,6 +77,21 @@ class FiveMSyncController extends Controller
         });
 
         return response()->json(['data' => ['accepted' => count($data['events'])]]);
+    }
+
+    public function linkAccount(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'code' => ['required', 'string', 'size:8'],
+            'character_ref' => ['required', 'string', 'max:255'],
+        ]);
+        $userId = Cache::pull('fivem-link-code:'.hash('sha256', strtoupper($data['code'])));
+        abort_unless($userId, 422, 'The linking code is invalid or expired.');
+        $character = Character::query()->where('external_ref_hash', $this->privateHash($data['character_ref']))->firstOrFail();
+        abort_if($character->user_id && $character->user_id !== $userId, 409, 'This character is already linked to another account.');
+        $character->update(['user_id' => $userId]);
+
+        return response()->json(['data' => ['linked' => true, 'character_id' => $character->id]]);
     }
 
     private function processEvent(array $event): void

@@ -40,3 +40,7 @@ Every request includes a key, timestamp, unique nonce, and HMAC-SHA256 signature
 - connection lifecycle → `player_sessions`
 
 Public visibility is never enabled by the resource. Staff must explicitly set `characters.is_public` after confirming the community privacy policy.
+
+## Website account linking
+
+Authenticated website players generate a temporary code from `/account`, then run `/linkweb CODE` while connected with the character they own. The resource submits the current server-side ESX identifier through the same signed API channel; no identifier is accepted from the browser or client script. Codes are single-use and expire after ten minutes.

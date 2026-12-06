@@ -57,4 +57,5 @@ process.on("SIGTERM", () => shutdown(0));
 
 console.log("Starting Prestigious City Reborn development services…");
 start("api", "php", ["artisan", "serve", "--host=127.0.0.1", "--port=8000"], "apps/api");
+start("queue", "php", ["artisan", "queue:work", "--sleep=2", "--tries=3"], "apps/api");
 start("web", "bun", ["run", "dev", "--", "--hostname", "127.0.0.1", "--port", "3000"], "apps/web");

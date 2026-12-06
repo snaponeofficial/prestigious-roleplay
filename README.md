@@ -4,7 +4,7 @@ Official web and community platform for the Prestigious City Reborn Filipino Fiv
 
 ## Current status
 
-Phases 1–3 foundations are implemented. The repository contains the responsive Next.js public website, Laravel 13 REST API, Sanctum authentication, granular permissions, content management, audit logs, an authenticated admin dashboard, live server statistics, a privacy-aware player directory, and the signed `pr_websync` FiveM resource.
+Phases 1–4 foundations are implemented. The repository contains the responsive Next.js public website, Laravel 13 REST API, Sanctum authentication, granular permissions, content management, audit logs, an authenticated admin dashboard, live server statistics, a privacy-aware player directory, Discord OAuth, verified character linking, private support tickets, public staff and streamer directories, and the signed `pr_websync` FiveM resource.
 
 No live player, payment, or server values are simulated. Those surfaces remain clearly marked until their respective integrations are connected.
 
@@ -34,7 +34,7 @@ php apps/api/artisan migrate --seed
 bun run dev
 ```
 
-This starts Laravel at [http://localhost:8000](http://localhost:8000) and Next.js at [http://localhost:3000](http://localhost:3000). Press Ctrl+C once to stop both.
+This starts Laravel at [http://localhost:8000](http://localhost:8000), its queue worker, and Next.js at [http://localhost:3000](http://localhost:3000). Press Ctrl+C once to stop everything.
 
 Create the initial administrator interactively:
 
@@ -66,6 +66,25 @@ bun run build
 
 See [`integrations/pr_websync/README.md`](integrations/pr_websync/README.md) for installation and server convars. The integration uses timestamped HMAC-SHA256 signatures, one-time nonces, batching, and exponential retry. Raw player identifiers are never stored by the website database.
 
+## Discord and player accounts
+
+Create a Discord application, then set its OAuth redirect to `http://localhost:3000/api/auth/discord/callback` locally (or the same path on the production web domain). Configure these API environment values:
+
+```dotenv
+DISCORD_CLIENT_ID=
+DISCORD_CLIENT_SECRET=
+DISCORD_REDIRECT_URI=http://localhost:3000/api/auth/discord/callback
+DISCORD_BOT_TOKEN=
+DISCORD_GUILD_ID=
+DISCORD_REQUIRE_GUILD_MEMBERSHIP=true
+DISCORD_NOTIFICATION_CHANNEL_ID=
+DISCORD_ROLE_MAP={"discord-role-id":"moderator"}
+```
+
+`DISCORD_ROLE_MAP` maps Discord role IDs to existing application role slugs such as `management`, `administrator`, `moderator`, or `support-staff`. Leave it as `{}` to disable role synchronization. The bot token and OAuth secret remain server-side only.
+
+After signing in at `/account`, a player can generate a ten-minute link code and run `/linkweb CODE` inside FiveM. The server resource verifies the signed request and links only the character currently owned by that connected player.
+
 ## Next milestone
 
-Phase 4 adds Discord OAuth, verified account linking, support tickets, staff and streamer directories, and Discord notifications.
+Phase 5 covers approved monetization integration, payment management, and financial transparency after the applicable platform requirements have been reviewed.

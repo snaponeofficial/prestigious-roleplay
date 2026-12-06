@@ -67,6 +67,22 @@ AddEventHandler('playerDropped', function()
     sessions[playerId] = nil
 end)
 
+RegisterCommand('linkweb', function(source, args)
+    if source == 0 then return end
+    local code = args[1]
+    if not code or #code ~= 8 then
+        TriggerClientEvent('chat:addMessage', source, { args = { 'Prestigious City', 'Usage: /linkweb YOURCODE' } })
+        return
+    end
+    local ESX = exports['es_extended']:getSharedObject()
+    local xPlayer = ESX.GetPlayerFromId(source)
+    if not xPlayer or not xPlayer.identifier then return end
+    PCRApi.post('/integrations/fivem/link-account', { code = string.upper(code), character_ref = xPlayer.identifier }, function(success, status)
+        local message = success and 'Your character is now linked to your website account.' or ('Linking failed. Verify the code and try again. (' .. tostring(status) .. ')')
+        TriggerClientEvent('chat:addMessage', source, { args = { 'Prestigious City', message } })
+    end)
+end, false)
+
 CreateThread(function()
     while true do Wait(Config.PlayerFlushIntervalMs); PCRPlayers.flush() end
 end)

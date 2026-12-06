@@ -35,4 +35,15 @@ return [
         ],
     ],
 
+    'discord' => [
+        'client_id' => env('DISCORD_CLIENT_ID'),
+        'client_secret' => env('DISCORD_CLIENT_SECRET'),
+        'redirect_uri' => env('DISCORD_REDIRECT_URI'),
+        'bot_token' => env('DISCORD_BOT_TOKEN'),
+        'guild_id' => env('DISCORD_GUILD_ID'),
+        'require_guild_membership' => env('DISCORD_REQUIRE_GUILD_MEMBERSHIP', true),
+        'notification_channel_id' => env('DISCORD_NOTIFICATION_CHANNEL_ID'),
+        'role_map' => json_decode((string) env('DISCORD_ROLE_MAP', '{}'), true) ?: [],
+    ],
+
 ];

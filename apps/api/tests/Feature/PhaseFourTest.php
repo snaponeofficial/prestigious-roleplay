@@ -1,0 +1,88 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Jobs\SendDiscordNotification;
+use App\Models\LinkedAccount;
+use App\Models\StaffMember;
+use App\Models\Streamer;
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class PhaseFourTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_discord_oauth_links_a_verified_account_without_storing_the_access_token(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        config()->set('services.discord.client_id', 'client-id');
+        config()->set('services.discord.client_secret', 'client-secret');
+        config()->set('services.discord.redirect_uri', 'http://localhost:3000/api/auth/discord/callback');
+        config()->set('services.discord.guild_id', 'guild-1');
+        config()->set('services.discord.require_guild_membership', true);
+        config()->set('services.discord.role_map', ['role-1' => 'moderator']);
+        Http::fake([
+            'discord.com/api/oauth2/token' => Http::response(['access_token' => 'temporary-access-token'], 200),
+            'discord.com/api/v10/users/@me' => Http::response(['id' => '123456789', 'username' => 'citizen', 'global_name' => 'Citizen One', 'avatar' => 'avatarhash'], 200),
+            'discord.com/api/v10/users/@me/guilds/guild-1/member' => Http::response(['roles' => ['role-1']], 200),
+        ]);
+
+        $authorizationUrl = $this->getJson('/api/v1/auth/discord/redirect')->assertOk()->json('data.authorization_url');
+        parse_str(parse_url($authorizationUrl, PHP_URL_QUERY), $query);
+
+        $this->postJson('/api/v1/auth/discord/callback', ['code' => 'valid-code', 'state' => $query['state']])
+            ->assertOk()
+            ->assertJsonStructure(['data' => ['user', 'token']]);
+
+        $this->assertDatabaseHas('linked_accounts', ['provider' => 'discord', 'provider_user_id' => '123456789']);
+        $this->assertTrue(LinkedAccount::query()->firstOrFail()->user->hasRole('moderator'));
+        $metadata = json_encode(LinkedAccount::query()->firstOrFail()->metadata);
+        $this->assertStringNotContainsString('temporary-access-token', $metadata);
+    }
+
+    public function test_player_can_create_and_reply_to_their_private_support_ticket(): void
+    {
+        Queue::fake();
+        $user = User::factory()->create();
+        Sanctum::actingAs($user, ['player']);
+
+        $ticketId = $this->postJson('/api/v1/support-tickets', [
+            'category' => 'bug_report',
+            'subject' => 'Vehicle disappears after parking',
+            'description' => 'My vehicle disappears after I park it in the public garage.',
+        ])->assertCreated()->json('data.id');
+
+        $this->postJson("/api/v1/support-tickets/{$ticketId}/messages", ['message' => 'This happened again after the restart.'])->assertCreated();
+        $this->getJson("/api/v1/support-tickets/{$ticketId}")->assertOk()->assertJsonCount(2, 'data.messages');
+        Queue::assertPushed(SendDiscordNotification::class);
+    }
+
+    public function test_other_players_cannot_read_a_private_ticket(): void
+    {
+        Queue::fake();
+        $owner = User::factory()->create();
+        Sanctum::actingAs($owner, ['player']);
+        $ticketId = $this->postJson('/api/v1/support-tickets', [
+            'category' => 'general', 'subject' => 'Private support request', 'description' => 'This private request belongs only to its original account.',
+        ])->assertCreated()->json('data.id');
+
+        Sanctum::actingAs(User::factory()->create(), ['player']);
+        $this->getJson("/api/v1/support-tickets/{$ticketId}")->assertNotFound();
+    }
+
+    public function test_public_staff_and_streamer_directories_only_show_approved_entries(): void
+    {
+        StaffMember::query()->create(['display_name' => 'Public Staff', 'position' => 'Moderator', 'department' => 'moderation', 'is_public' => true]);
+        StaffMember::query()->create(['display_name' => 'Hidden Staff', 'position' => 'Administrator', 'department' => 'administration', 'is_public' => false]);
+        Streamer::query()->create(['name' => 'Public Streamer', 'platform' => 'Twitch', 'channel_url' => 'https://example.com/live', 'is_public' => true]);
+
+        $this->getJson('/api/v1/staff')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.display_name', 'Public Staff');
+        $this->getJson('/api/v1/streamers')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'Public Streamer');
+    }
+}
