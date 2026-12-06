@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 
 const apiBase = process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000/api";
 
+export const instant = false;
+
 function websiteUrl(request: NextRequest, path: string) {
   const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL ?? process.env.FRONTEND_URL;
   if (configuredOrigin) return new URL(path, configuredOrigin);
@@ -18,7 +20,8 @@ export async function GET(request: NextRequest) {
     if (!response.ok || !payload.data?.authorization_url) throw new Error("Discord OAuth is unavailable.");
     return NextResponse.redirect(payload.data.authorization_url);
   } catch (error) {
-    console.error("Discord OAuth start failed:", error instanceof Error ? error.message : "Unknown error");
+    const message = error instanceof Error ? error.message : "Unknown error";
+    if (!message.includes("During prerendering")) console.error("Discord OAuth start failed:", message);
     return NextResponse.redirect(websiteUrl(request, "/account?error=discord-unavailable"));
   }
 }

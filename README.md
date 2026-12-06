@@ -34,7 +34,9 @@ php apps/api/artisan migrate --seed
 bun run dev
 ```
 
-This starts Laravel at [http://localhost:8000](http://localhost:8000), its queue worker, and Next.js at [http://localhost:3000](http://localhost:3000). Press Ctrl+C once to stop everything.
+This builds the web app, then starts Laravel at [http://localhost:8000](http://localhost:8000), its queue worker, and the stable Next.js production server at [http://localhost:3000](http://localhost:3000). Press Ctrl+C once to stop everything. This production-style default avoids hot-reload module corruption when the site is accessed through a tunnel.
+
+For active frontend development on localhost, opt into hot reload with `bun run dev:hot`.
 
 For a stable tunneled or production-like session without development hot reload, build once and launch all three services with:
 
