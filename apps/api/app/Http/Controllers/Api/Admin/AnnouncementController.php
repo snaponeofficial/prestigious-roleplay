@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Http\Controllers\Api\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Announcement;
+use App\Models\AuditLog;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+
+class AnnouncementController extends Controller
+{
+    public function index(): JsonResponse
+    {
+        return response()->json(Announcement::query()->withTrashed()->with('author:id,name')->latest()->paginate(20));
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $data = $this->validated($request);
+        $data['author_id'] = $request->user()->id;
+        $data['slug'] = $data['slug'] ?? Str::slug($data['title']).'-'.Str::lower(Str::random(5));
+        $announcement = Announcement::query()->create($data);
+        $this->audit($request, 'announcement.created', $announcement, null, $announcement->toArray());
+
+        return response()->json(['data' => $announcement], 201);
+    }
+
+    public function update(Request $request, Announcement $announcement): JsonResponse
+    {
+        $before = $announcement->toArray();
+        $announcement->update($this->validated($request, $announcement));
+        $this->audit($request, 'announcement.updated', $announcement, $before, $announcement->fresh()->toArray());
+
+        return response()->json(['data' => $announcement->fresh()]);
+    }
+
+    public function destroy(Request $request, Announcement $announcement): JsonResponse
+    {
+        $before = $announcement->toArray();
+        $announcement->delete();
+        $this->audit($request, 'announcement.archived', $announcement, $before, null);
+
+        return response()->json(status: 204);
+    }
+
+    private function validated(Request $request, ?Announcement $announcement = null): array
+    {
+        return $request->validate([
+            'title' => ['required', 'string', 'max:180'],
+            'slug' => ['nullable', 'string', 'max:200', Rule::unique('announcements')->ignore($announcement)],
+            'category' => ['required', Rule::in(['general', 'events', 'maintenance', 'server_updates', 'recruitment', 'important'])],
+            'excerpt' => ['nullable', 'string', 'max:500'],
+            'content' => ['required', 'string'],
+            'cover_image_url' => ['nullable', 'url', 'max:2048'],
+            'is_featured' => ['sometimes', 'boolean'],
+            'is_pinned' => ['sometimes', 'boolean'],
+            'status' => ['required', Rule::in(['draft', 'scheduled', 'published', 'archived'])],
+            'published_at' => ['nullable', 'date'],
+            'expires_at' => ['nullable', 'date', 'after:published_at'],
+        ]);
+    }
+
+    private function audit(Request $request, string $action, Announcement $announcement, ?array $before, ?array $after): void
+    {
+        AuditLog::query()->create(['user_id' => $request->user()->id, 'action' => $action, 'auditable_type' => Announcement::class, 'auditable_id' => $announcement->id, 'before' => $before, 'after' => $after, 'ip_address' => $request->ip(), 'user_agent' => $request->userAgent()]);
+    }
+}

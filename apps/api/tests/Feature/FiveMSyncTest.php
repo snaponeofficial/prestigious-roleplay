@@ -1,0 +1,88 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Character;
+use App\Models\PlayerSession;
+use App\Models\ServerStatistic;
+use App\Models\ServerStatus;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class FiveMSyncTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config()->set('integrations.fivem.key', 'test-key');
+        config()->set('integrations.fivem.secret', 'test-secret');
+        config()->set('integrations.fivem.identifier_pepper', 'identifier-pepper');
+    }
+
+    public function test_signed_heartbeat_updates_status_and_records_statistics(): void
+    {
+        $payload = ['instance_key' => 'main', 'state' => 'online', 'players_online' => 24, 'max_players' => 128, 'uptime_seconds' => 3600, 'version' => '1.0.0'];
+
+        $this->signedPost('/api/v1/integrations/fivem/heartbeat', $payload)
+            ->assertOk()
+            ->assertJsonPath('data.accepted', true);
+
+        $this->assertDatabaseHas('server_statuses', ['instance_key' => 'main', 'players_online' => 24]);
+        $this->assertSame(1, ServerStatistic::query()->count());
+    }
+
+    public function test_replayed_nonce_is_rejected(): void
+    {
+        $payload = ['instance_key' => 'main', 'state' => 'online', 'players_online' => 0, 'max_players' => 128, 'uptime_seconds' => 1];
+        $nonce = 'fixed-replay-nonce-123';
+
+        $this->signedPost('/api/v1/integrations/fivem/heartbeat', $payload, $nonce)->assertOk();
+        $this->signedPost('/api/v1/integrations/fivem/heartbeat', $payload, $nonce)->assertUnauthorized();
+    }
+
+    public function test_player_identifiers_are_hashed_and_never_stored_raw(): void
+    {
+        $payload = ['events' => [[
+            'event' => 'character_selected',
+            'session_id' => 'session-123',
+            'player_ref' => 'license:private-player-identifier',
+            'character_ref' => 'char:private-character-identifier',
+            'first_name' => 'Juan',
+            'last_name' => 'Dela Cruz',
+            'occupation' => 'mechanic',
+            'occurred_at' => now()->toIso8601String(),
+        ]]];
+
+        $this->signedPost('/api/v1/integrations/fivem/player-events', $payload)->assertOk()->assertJsonPath('data.accepted', 1);
+
+        $character = Character::query()->firstOrFail();
+        $session = PlayerSession::query()->firstOrFail();
+        $this->assertSame(64, strlen($character->getRawOriginal('external_ref_hash')));
+        $this->assertSame(64, strlen($session->getRawOriginal('player_ref_hash')));
+        $this->assertDatabaseMissing('characters', ['external_ref_hash' => 'char:private-character-identifier']);
+    }
+
+    public function test_public_status_reflects_a_recent_heartbeat(): void
+    {
+        ServerStatus::query()->create(['instance_key' => 'main', 'state' => 'online', 'players_online' => 10, 'max_players' => 128, 'last_heartbeat_at' => now()]);
+
+        $this->getJson('/api/v1/server/status')->assertOk()->assertJsonPath('data.state', 'online')->assertJsonPath('data.is_stale', false);
+    }
+
+    private function signedPost(string $uri, array $payload, ?string $nonce = null)
+    {
+        $timestamp = (string) now()->timestamp;
+        $nonce ??= 'nonce-'.bin2hex(random_bytes(12));
+        $body = json_encode($payload, JSON_THROW_ON_ERROR);
+        $signature = hash_hmac('sha256', $timestamp.'.'.$nonce.'.'.$body, 'test-secret');
+
+        return $this->withHeaders([
+            'X-PCR-Key' => 'test-key',
+            'X-PCR-Timestamp' => $timestamp,
+            'X-PCR-Nonce' => $nonce,
+            'X-PCR-Signature' => $signature,
+        ])->postJson($uri, $payload);
+    }
+}

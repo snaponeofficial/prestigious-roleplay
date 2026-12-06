@@ -1,0 +1,59 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Permission;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+
+class DatabaseSeeder extends Seeder
+{
+    use WithoutModelEvents;
+
+    /**
+     * Seed the application's database.
+     */
+    public function run(): void
+    {
+        $permissions = collect([
+            'dashboard.view' => 'View admin dashboard',
+            'announcements.manage' => 'Manage announcements',
+            'patch-notes.manage' => 'Manage patch notes',
+            'rules.manage' => 'Manage roleplay rules',
+            'players.view' => 'View player records',
+            'support.manage' => 'Manage support tickets',
+            'finance.manage' => 'Manage financial records',
+            'settings.manage' => 'Manage website settings',
+            'users.manage' => 'Manage users and permissions',
+            'audit-logs.view' => 'View audit logs',
+        ])->map(fn (string $name, string $slug) => Permission::query()->updateOrCreate(['slug' => $slug], ['name' => $name]));
+
+        $roleMap = [
+            'super-administrator' => $permissions->keys()->all(),
+            'management' => ['dashboard.view', 'announcements.manage', 'patch-notes.manage', 'rules.manage', 'players.view', 'support.manage', 'finance.manage', 'audit-logs.view'],
+            'developer' => ['dashboard.view', 'patch-notes.manage', 'settings.manage', 'audit-logs.view'],
+            'administrator' => ['dashboard.view', 'announcements.manage', 'patch-notes.manage', 'rules.manage', 'players.view', 'support.manage', 'audit-logs.view'],
+            'moderator' => ['dashboard.view', 'players.view', 'support.manage'],
+            'support-staff' => ['dashboard.view', 'support.manage'],
+            'finance-staff' => ['dashboard.view', 'finance.manage'],
+            'content-manager' => ['dashboard.view', 'announcements.manage', 'patch-notes.manage', 'rules.manage'],
+            'player' => [],
+        ];
+
+        foreach ($roleMap as $slug => $grants) {
+            $role = Role::query()->updateOrCreate(['slug' => $slug], ['name' => str($slug)->replace('-', ' ')->title(), 'is_system' => true]);
+            $role->permissions()->sync($permissions->whereIn('slug', $grants)->pluck('id'));
+        }
+
+        if ($email = env('INITIAL_ADMIN_EMAIL')) {
+            $password = env('INITIAL_ADMIN_PASSWORD');
+            throw_unless($password, \RuntimeException::class, 'INITIAL_ADMIN_PASSWORD is required when INITIAL_ADMIN_EMAIL is configured.');
+            $user = User::query()->updateOrCreate(['email' => $email], ['name' => env('INITIAL_ADMIN_NAME', 'Administrator'), 'password' => Hash::make($password)]);
+            $adminRole = Role::query()->where('slug', 'super-administrator')->firstOrFail();
+            $user->roles()->syncWithoutDetaching([$adminRole->id]);
+        }
+    }
+}

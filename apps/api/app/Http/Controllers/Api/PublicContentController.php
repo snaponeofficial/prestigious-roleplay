@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Announcement;
+use App\Models\Character;
+use App\Models\PatchNote;
+use App\Models\RuleCategory;
+use App\Models\ServerStatistic;
+use App\Models\ServerStatus;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class PublicContentController extends Controller
+{
+    public function serverStatus(): JsonResponse
+    {
+        $status = ServerStatus::query()->latest('last_heartbeat_at')->first();
+
+        if (! $status) {
+            return response()->json(['data' => ['state' => 'unknown', 'is_stale' => true, 'message' => 'Server synchronization has not been configured.']]);
+        }
+
+        $status->setAttribute('is_stale', ! $status->last_heartbeat_at || $status->last_heartbeat_at->lt(now()->subMinutes(3)));
+
+        return response()->json(['data' => $status]);
+    }
+
+    public function announcements(): JsonResponse
+    {
+        $items = Announcement::query()->with('author:id,name')->where('status', 'published')->whereNotNull('published_at')->where('published_at', '<=', now())->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))->orderByDesc('is_pinned')->orderByDesc('published_at')->paginate(12);
+
+        return response()->json($items);
+    }
+
+    public function serverStatistics(Request $request): JsonResponse
+    {
+        $range = $request->validate(['range' => ['nullable', 'in:24h,7d,30d,90d']])['range'] ?? '24h';
+        $since = match ($range) {
+            '7d' => now()->subDays(7),
+            '30d' => now()->subDays(30),
+            '90d' => now()->subDays(90),
+            default => now()->subDay(),
+        };
+        $statistics = ServerStatistic::query()->where('recorded_at', '>=', $since)->orderBy('recorded_at')->get(['recorded_at', 'players_online', 'max_players', 'availability_percent']);
+
+        return response()->json(['data' => $statistics, 'meta' => ['range' => $range]]);
+    }
+
+    public function players(Request $request): JsonResponse
+    {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'occupation' => ['nullable', 'string', 'max:100'],
+            'online' => ['nullable', 'boolean'],
+        ]);
+        $query = Character::query()->where('is_public', true)->withExists(['sessions as is_online' => fn ($query) => $query->whereNull('disconnected_at')]);
+        $query->when($filters['search'] ?? null, fn ($query, $search) => $query->where(fn ($nested) => $nested->where('first_name', 'like', "%{$search}%")->orWhere('last_name', 'like', "%{$search}%")));
+        $query->when($filters['occupation'] ?? null, fn ($query, $occupation) => $query->where('occupation', $occupation));
+        if (array_key_exists('online', $filters)) {
+            $filters['online']
+                ? $query->whereHas('sessions', fn ($session) => $session->whereNull('disconnected_at'))
+                : $query->whereDoesntHave('sessions', fn ($session) => $session->whereNull('disconnected_at'));
+        }
+
+        return response()->json($query->latest('last_active_at')->paginate(24)->through(fn (Character $character) => [
+            'id' => $character->id,
+            'character_name' => trim($character->first_name.' '.$character->last_name),
+            'occupation' => $character->occupation,
+            'playtime_seconds' => $character->playtime_seconds,
+            'is_online' => $character->is_online,
+            'last_active_at' => $character->last_active_at,
+        ]));
+    }
+
+    public function patchNotes(): JsonResponse
+    {
+        return response()->json(PatchNote::query()->whereNotNull('published_at')->where('published_at', '<=', now())->latest('published_at')->paginate(12));
+    }
+
+    public function rules(): JsonResponse
+    {
+        $categories = RuleCategory::query()->where('is_published', true)->with(['rules' => fn ($query) => $query->where('is_published', true)])->orderBy('sort_order')->get();
+
+        return response()->json(['data' => $categories]);
+    }
+}

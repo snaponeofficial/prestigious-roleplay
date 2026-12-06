@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Character extends Model
+{
+    protected $fillable = ['user_id', 'external_ref_hash', 'first_name', 'last_name', 'occupation', 'playtime_seconds', 'is_public', 'first_seen_at', 'last_active_at'];
+
+    protected $hidden = ['external_ref_hash'];
+
+    protected function casts(): array
+    {
+        return ['is_public' => 'boolean', 'first_seen_at' => 'datetime', 'last_active_at' => 'datetime'];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function sessions(): HasMany
+    {
+        return $this->hasMany(PlayerSession::class);
+    }
+}
