@@ -91,7 +91,7 @@ class FiveMSyncController extends Controller
         if (! empty($event['character_ref'])) {
             $character = Character::query()->firstOrCreate(
                 ['external_ref_hash' => $this->privateHash($event['character_ref'])],
-                ['first_seen_at' => $event['occurred_at']],
+                ['first_seen_at' => $event['occurred_at'], 'is_public' => true],
             );
             $character->fill(array_filter([
                 'discord_ref_hash' => empty($event['discord_ref']) ? null : $this->privateHash($event['discord_ref']),

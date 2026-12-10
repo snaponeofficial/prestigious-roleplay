@@ -70,6 +70,7 @@ class FiveMSyncTest extends TestCase
         $this->assertSame('https://profiles.example-r2.com/citizen.webp', $character->avatar_url);
         $this->assertSame(1250000, $character->wealth);
         $this->assertSame(42, $character->wanted_points);
+        $this->assertTrue($character->is_public);
         $this->assertNotNull($character->leaderboard_synced_at);
         $this->assertSame(64, strlen($session->getRawOriginal('player_ref_hash')));
         $this->assertDatabaseMissing('characters', ['external_ref_hash' => 'char:private-character-identifier']);

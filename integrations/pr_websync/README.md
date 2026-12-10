@@ -39,7 +39,7 @@ Every request includes a key, timestamp, unique nonce, and HMAC-SHA256 signature
 - `xPlayer.getJob().name` → `characters.occupation`
 - connection lifecycle → `player_sessions`
 
-Public visibility is never enabled by the resource. Staff must explicitly set `characters.is_public` after confirming the community privacy policy.
+New characters are public by default and appear in public player listings and leaderboards after their first synchronization. Staff can hide a character by setting `characters.is_public` to `0`.
 
 ## Public leaderboards
 
