@@ -47,6 +47,8 @@ The resource synchronizes cash plus bank balance for the Richest leaderboard and
 
 The private website profile can also synchronize kills, deaths, properties, vehicles, and achievements. Map your resources' ESX player-data or metadata keys in `Config.KillFields`, `Config.DeathFields`, `Config.PropertyFields`, `Config.VehicleFields`, and `Config.AchievementFields`. Missing values remain visibly unsynchronized; the website does not invent zeroes. Property, vehicle, finance, occupation, and wanted data are excluded from the public-profile endpoint.
 
+Standalone combat tracking is enabled in `shared/combat_config.lua`. It detects each local-player death, validates and deduplicates it on the FiveM server, and sends persistent kill/death deltas through the signed API queue. NPC and suicide deaths increase deaths without awarding a player kill. Set `PCRCombatConfig.Enabled = false` if another resource owns combat statistics; the configured `KillFields` and `DeathFields` are then used instead.
+
 Leaderboard values are returned publicly only when `characters.is_public` is enabled. Raw identifiers, inventories, account details, and private characters are never included.
 
 ## Website account linking

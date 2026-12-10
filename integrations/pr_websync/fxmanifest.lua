@@ -15,10 +15,14 @@ files {
     'html/avatar.js'
 }
 
-shared_script 'shared/avatar_config.lua'
+shared_scripts {
+    'shared/avatar_config.lua',
+    'shared/combat_config.lua'
+}
 
 client_scripts {
-    'client/avatar.lua'
+    'client/avatar.lua',
+    'client/combat.lua'
 }
 
 server_scripts {

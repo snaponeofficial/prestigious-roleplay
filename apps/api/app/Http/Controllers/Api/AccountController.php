@@ -15,7 +15,7 @@ class AccountController extends Controller
             'playerProfile',
             'linkedAccounts' => fn ($query) => $query->where('provider', 'discord'),
             'characters' => fn ($query) => $query
-                ->withExists(['sessions as is_online' => fn ($session) => $session->whereNull('disconnected_at')])
+                ->withExists(['sessions as is_online' => fn ($session) => $session->active()])
                 ->orderByDesc('is_online')
                 ->latest('last_active_at'),
         ]);

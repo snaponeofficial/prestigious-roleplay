@@ -51,6 +51,10 @@ class FiveMSyncController extends Controller
                 'availability_percent' => $data['state'] === 'offline' ? 0 : 100,
             ]);
 
+            if ($data['players_online'] === 0) {
+                $this->closeOrphanedSessions();
+            }
+
             return $status;
         });
 
@@ -61,7 +65,7 @@ class FiveMSyncController extends Controller
     {
         $data = $request->validate([
             'events' => ['required', 'array', 'min:1', 'max:100'],
-            'events.*.event' => ['required', Rule::in(['connected', 'character_selected', 'disconnected'])],
+            'events.*.event' => ['required', Rule::in(['connected', 'character_selected', 'combat_stat', 'disconnected'])],
             'events.*.session_id' => ['required', 'string', 'max:120'],
             'events.*.player_ref' => ['required', 'string', 'max:255'],
             'events.*.discord_ref' => ['nullable', 'string', 'max:255', 'starts_with:discord:'],
@@ -76,6 +80,8 @@ class FiveMSyncController extends Controller
             'events.*.bank_balance' => ['nullable', 'integer', 'min:0', 'max:9007199254740991'],
             'events.*.kills' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
             'events.*.deaths' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
+            'events.*.kills_delta' => ['nullable', 'integer', 'min:0', 'max:1'],
+            'events.*.deaths_delta' => ['nullable', 'integer', 'min:0', 'max:1'],
             'events.*.properties' => ['nullable', 'array', 'max:100'],
             'events.*.properties.*' => ['string', 'max:160'],
             'events.*.vehicles' => ['nullable', 'array', 'max:200'],
@@ -151,6 +157,12 @@ class FiveMSyncController extends Controller
                 'last_active_at' => $event['occurred_at'],
             ], fn ($value) => $value !== null))->save();
             $this->linkCharacterFromDiscord($character, $event['discord_ref'] ?? null);
+            if ($event['event'] === 'combat_stat') {
+                $character->update([
+                    'kills' => (int) $character->kills + ($event['kills_delta'] ?? 0),
+                    'deaths' => (int) $character->deaths + ($event['deaths_delta'] ?? 0),
+                ]);
+            }
         }
 
         $session = PlayerSession::query()->firstOrCreate(
@@ -163,6 +175,10 @@ class FiveMSyncController extends Controller
             $session->save();
         }
 
+        if ($event['event'] !== 'disconnected') {
+            $session->touch();
+        }
+
         if ($event['event'] === 'disconnected' && ! $session->disconnected_at) {
             $disconnectedAt = Carbon::parse($event['occurred_at']);
             $duration = max(0, $session->connected_at->diffInSeconds($disconnectedAt, false));
@@ -171,6 +187,22 @@ class FiveMSyncController extends Controller
                 Character::query()->whereKey($session->character_id)->increment('playtime_seconds', $duration);
             }
         }
+    }
+
+    private function closeOrphanedSessions(): void
+    {
+        $graceCutoff = now()->subMinutes(max(1, (int) config('integrations.fivem.online_grace_minutes', 10)));
+
+        PlayerSession::query()->whereNull('disconnected_at')->with('character')->each(function (PlayerSession $session) use ($graceCutoff): void {
+            $lastSeenAt = $session->updated_at;
+            $disconnectedAt = $lastSeenAt && $lastSeenAt->lt($graceCutoff) ? $lastSeenAt : now();
+            $duration = max(0, $session->connected_at->diffInSeconds($disconnectedAt, false));
+            $session->update(['disconnected_at' => $disconnectedAt, 'duration_seconds' => $duration]);
+
+            if ($session->character_id && $duration > 0) {
+                Character::query()->whereKey($session->character_id)->increment('playtime_seconds', $duration);
+            }
+        });
     }
 
     private function privateHash(string $value): string

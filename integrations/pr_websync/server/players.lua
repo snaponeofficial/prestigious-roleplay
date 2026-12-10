@@ -2,6 +2,8 @@ PCRPlayers = {}
 
 local pending = {}
 local sessions = {}
+local combatStates = {}
+local combatReportedAt = {}
 
 local function licenseIdentifier(playerId)
     for _, identifier in ipairs(GetPlayerIdentifiers(playerId)) do
@@ -108,6 +110,8 @@ function PCRPlayers.characterSelected(playerId, xPlayer)
     local firstName = xPlayer.get and xPlayer.get('firstName') or nil
     local lastName = xPlayer.get and xPlayer.get('lastName') or nil
     local cash, bank = balances(xPlayer)
+    local kills = not PCRCombatConfig.Enabled and numericField(xPlayer, Config.KillFields) or nil
+    local deaths = not PCRCombatConfig.Enabled and numericField(xPlayer, Config.DeathFields) or nil
     enqueue({
         event = 'character_selected', session_id = session.id, player_ref = session.playerRef,
         discord_ref = session.discordRef,
@@ -115,13 +119,57 @@ function PCRPlayers.characterSelected(playerId, xPlayer)
         occupation = job and job.name or nil, avatar_url = profileAvatar(xPlayer),
         cash_balance = cash, bank_balance = bank, wealth = cash + bank,
         wanted_points = numericField(xPlayer, Config.WantedScoreFields),
-        kills = numericField(xPlayer, Config.KillFields), deaths = numericField(xPlayer, Config.DeathFields),
+        kills = kills, deaths = deaths,
         properties = listField(xPlayer, Config.PropertyFields, { 'label', 'name', 'property' }, 100, 160),
         vehicles = listField(xPlayer, Config.VehicleFields, { 'plate', 'label', 'name', 'model' }, 200, 160),
         achievements = listField(xPlayer, Config.AchievementFields, { 'label', 'name', 'title' }, 50, 120),
         occurred_at = os.date('!%Y-%m-%dT%H:%M:%SZ')
     })
 end
+
+local function enqueueCombatStat(playerId, killsDelta, deathsDelta)
+    local ESX = exports['es_extended']:getSharedObject()
+    local xPlayer = ESX.GetPlayerFromId(playerId)
+    local session = sessions[playerId] or PCRPlayers.track(playerId)
+    if not xPlayer or not session or not xPlayer.identifier then return end
+    enqueue({
+        event = 'combat_stat', session_id = session.id, player_ref = session.playerRef,
+        discord_ref = session.discordRef, character_ref = xPlayer.identifier,
+        kills_delta = killsDelta, deaths_delta = deathsDelta,
+        occurred_at = os.date('!%Y-%m-%dT%H:%M:%SZ')
+    })
+    PCRPlayers.flush()
+end
+
+RegisterNetEvent('pr_websync:combatDeath', function(reportedKillerId)
+    if not PCRCombatConfig.Enabled then return end
+    local victimId = source
+    local now = os.time()
+    if combatStates[victimId] then return end
+    if combatReportedAt[victimId] and now - combatReportedAt[victimId] < PCRCombatConfig.ReportCooldownSeconds then return end
+
+    local victimPed = GetPlayerPed(victimId)
+    if victimPed == 0 or GetEntityHealth(victimPed) > 0 then return end
+    combatStates[victimId] = true
+    combatReportedAt[victimId] = now
+    enqueueCombatStat(victimId, 0, 1)
+
+    local killerId = tonumber(reportedKillerId)
+    if not killerId or killerId == victimId or not GetPlayerName(killerId) then return end
+    local killerPed = GetPlayerPed(killerId)
+    if killerPed == 0 or GetEntityHealth(killerPed) <= 0 then return end
+    local victimCoords = GetEntityCoords(victimPed)
+    local killerCoords = GetEntityCoords(killerPed)
+    if #(victimCoords - killerCoords) > PCRCombatConfig.MaximumKillDistance then return end
+    enqueueCombatStat(killerId, 1, 0)
+end)
+
+RegisterNetEvent('pr_websync:combatAlive', function()
+    if not PCRCombatConfig.Enabled then return end
+    local playerId = source
+    local ped = GetPlayerPed(playerId)
+    if ped ~= 0 and GetEntityHealth(ped) > 0 then combatStates[playerId] = nil end
+end)
 
 AddEventHandler('esx:playerLoaded', function(playerId, xPlayer)
     PCRPlayers.characterSelected(playerId, xPlayer)
@@ -133,6 +181,8 @@ AddEventHandler('playerDropped', function()
     if not session then return end
     enqueue({ event = 'disconnected', session_id = session.id, player_ref = session.playerRef, discord_ref = session.discordRef, occurred_at = os.date('!%Y-%m-%dT%H:%M:%SZ') })
     sessions[playerId] = nil
+    combatStates[playerId] = nil
+    combatReportedAt[playerId] = nil
 end)
 
 CreateThread(function()

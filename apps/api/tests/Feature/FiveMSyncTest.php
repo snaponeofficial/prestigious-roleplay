@@ -100,6 +100,59 @@ class FiveMSyncTest extends TestCase
         $this->getJson('/api/v1/server/status')->assertOk()->assertJsonPath('data.state', 'online')->assertJsonPath('data.is_stale', false);
     }
 
+    public function test_zero_player_heartbeat_closes_orphaned_sessions(): void
+    {
+        $character = Character::query()->create([
+            'external_ref_hash' => hash('sha256', 'orphaned-character'),
+            'first_name' => 'Orphaned',
+            'last_name' => 'Citizen',
+            'is_public' => true,
+        ]);
+        $session = PlayerSession::query()->create([
+            'character_id' => $character->id,
+            'server_session_id' => 'orphaned-session',
+            'player_ref_hash' => hash('sha256', 'orphaned-player'),
+            'connected_at' => now()->subMinutes(5),
+        ]);
+
+        $this->signedPost('/api/v1/integrations/fivem/heartbeat', [
+            'instance_key' => 'main',
+            'state' => 'online',
+            'players_online' => 0,
+            'max_players' => 128,
+            'uptime_seconds' => 60,
+        ])->assertOk();
+
+        $this->assertNotNull($session->fresh()->disconnected_at);
+    }
+
+    public function test_signed_standalone_combat_deltas_persist_kills_and_deaths(): void
+    {
+        $occurredAt = now()->toIso8601String();
+        $base = [
+            'session_id' => 'combat-session',
+            'player_ref' => 'license:combat-player',
+            'character_ref' => 'char:combat-character',
+            'occurred_at' => $occurredAt,
+        ];
+
+        $this->signedPost('/api/v1/integrations/fivem/player-events', ['events' => [[
+            ...$base,
+            'event' => 'combat_stat',
+            'kills_delta' => 1,
+            'deaths_delta' => 0,
+        ], [
+            ...$base,
+            'event' => 'combat_stat',
+            'kills_delta' => 0,
+            'deaths_delta' => 1,
+        ]]])->assertOk()->assertJsonPath('data.accepted', 2);
+
+        $character = Character::query()->firstOrFail();
+        $this->assertSame(1, $character->kills);
+        $this->assertSame(1, $character->deaths);
+    }
+
     public function test_character_is_automatically_linked_to_a_verified_discord_account(): void
     {
         $user = User::factory()->create();

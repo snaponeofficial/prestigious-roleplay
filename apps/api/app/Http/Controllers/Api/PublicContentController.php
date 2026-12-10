@@ -60,13 +60,13 @@ class PublicContentController extends Controller
             'occupation' => ['nullable', 'string', 'max:100'],
             'online' => ['nullable', 'boolean'],
         ]);
-        $query = Character::query()->where('is_public', true)->withExists(['sessions as is_online' => fn ($query) => $query->whereNull('disconnected_at')]);
+        $query = Character::query()->where('is_public', true)->withExists(['sessions as is_online' => fn ($query) => $query->active()]);
         $query->when($filters['search'] ?? null, fn ($query, $search) => $query->where(fn ($nested) => $nested->where('first_name', 'like', "%{$search}%")->orWhere('last_name', 'like', "%{$search}%")));
         $query->when($filters['occupation'] ?? null, fn ($query, $occupation) => $query->where('occupation', $occupation));
         if (array_key_exists('online', $filters)) {
             $filters['online']
-                ? $query->whereHas('sessions', fn ($session) => $session->whereNull('disconnected_at'))
-                : $query->whereDoesntHave('sessions', fn ($session) => $session->whereNull('disconnected_at'));
+                ? $query->whereHas('sessions', fn ($session) => $session->active())
+                : $query->whereDoesntHave('sessions', fn ($session) => $session->active());
         }
 
         return response()->json($query->orderByDesc('is_online')->latest('last_active_at')->paginate(24)->through(fn (Character $character) => [
@@ -83,7 +83,7 @@ class PublicContentController extends Controller
     public function playerProfile(Character $character): JsonResponse
     {
         abort_unless($character->is_public, 404);
-        $character->loadExists(['sessions as is_online' => fn ($query) => $query->whereNull('disconnected_at')]);
+        $character->loadExists(['sessions as is_online' => fn ($query) => $query->active()]);
 
         return response()->json(['data' => [
             'id' => $character->id,

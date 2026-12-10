@@ -62,6 +62,18 @@ class PlayerProfileTest extends TestCase
         $response->assertJsonPath('data.1.id', $offline->id);
     }
 
+    public function test_stale_open_session_is_not_reported_as_online(): void
+    {
+        config()->set('integrations.fivem.online_grace_minutes', 10);
+        $character = Character::query()->create($this->character('stale', true));
+        $session = PlayerSession::query()->create(['character_id' => $character->id, 'server_session_id' => 'stale-session', 'player_ref_hash' => hash('sha256', 'stale'), 'connected_at' => now()->subHour()]);
+        PlayerSession::query()->whereKey($session->id)->update(['updated_at' => now()->subMinutes(11)]);
+
+        $this->getJson('/api/v1/players/'.$character->id)
+            ->assertOk()
+            ->assertJsonPath('data.is_online', false);
+    }
+
     private function character(string $reference, bool $isPublic): array
     {
         return [
