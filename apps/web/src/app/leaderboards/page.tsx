@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Clock3, Crown, LoaderCircle, Medal, ShieldCheck, Skull, Trophy, UserRound, type LucideIcon } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 
@@ -10,7 +11,6 @@ type Entry = {
   rank: number;
   character_id: number;
   character_name: string;
-  occupation: string | null;
   avatar_url: string | null;
   value: number;
   synchronized_at: string | null;
@@ -51,7 +51,7 @@ export default function LeaderboardsPage() {
 }
 
 function LeaderboardCard({ title, description, icon: Icon, accent, format, entries }: { title: string; description: string; icon: LucideIcon; accent: string; format: (value: number) => string; entries: Entry[] }) {
-  return <section className="overflow-hidden rounded-2xl border border-white/10 bg-[linear-gradient(145deg,#17131f,#0e0d14)] shadow-2xl shadow-black/20"><header className="border-b border-white/10 p-6"><div className="flex items-center gap-3"><span className={`grid h-11 w-11 place-items-center rounded-xl bg-white/5 ${accent}`}><Icon size={22} /></span><div><h2 className="font-display text-xl font-semibold">{title}</h2><p className="mt-1 text-sm leading-5 text-zinc-500">{description}</p></div></div></header>{entries.length ? <ol className="divide-y divide-white/[.07]">{entries.map((entry) => <li key={entry.character_id} className={`grid grid-cols-[2rem_3rem_1fr_auto] items-center gap-3 px-5 py-4 ${entry.rank <= 3 ? "bg-white/[.025]" : ""}`}><Rank rank={entry.rank} />{entry.avatar_url ? <Image src={entry.avatar_url} alt="" width={48} height={48} className="h-12 w-12 rounded-xl object-cover" unoptimized /> : <span className="grid h-12 w-12 place-items-center rounded-xl bg-pink-500/10 text-pink-400"><UserRound size={20} /></span>}<div className="min-w-0"><p className="truncate font-semibold text-zinc-100">{entry.character_name || "Unnamed Citizen"}</p><p className="mt-1 truncate text-xs text-zinc-600">{entry.occupation ?? "Occupation private"}</p></div><p className={`text-right font-display text-base font-semibold ${entry.rank === 1 ? accent : "text-zinc-300"}`}>{format(entry.value)}</p></li>)}</ol> : <div className="grid min-h-72 place-items-center p-8 text-center"><div><Medal className="mx-auto text-zinc-700" size={28} /><p className="mt-4 text-sm leading-6 text-zinc-500">No public citizens have qualifying data yet.</p></div></div>}</section>;
+  return <section className="overflow-hidden rounded-2xl border border-white/10 bg-[linear-gradient(145deg,#17131f,#0e0d14)] shadow-2xl shadow-black/20"><header className="border-b border-white/10 p-6"><div className="flex items-center gap-3"><span className={`grid h-11 w-11 place-items-center rounded-xl bg-white/5 ${accent}`}><Icon size={22} /></span><div><h2 className="font-display text-xl font-semibold">{title}</h2><p className="mt-1 text-sm leading-5 text-zinc-500">{description}</p></div></div></header>{entries.length ? <ol className="divide-y divide-white/[.07]">{entries.map((entry) => <li key={entry.character_id} className={`grid grid-cols-[2rem_3rem_1fr_auto] items-center gap-3 px-5 py-4 ${entry.rank <= 3 ? "bg-white/[.025]" : ""}`}><Rank rank={entry.rank} />{entry.avatar_url ? <Image src={entry.avatar_url} alt="" width={48} height={48} className="h-12 w-12 rounded-xl object-cover" unoptimized /> : <span className="grid h-12 w-12 place-items-center rounded-xl bg-pink-500/10 text-pink-400"><UserRound size={20} /></span>}<Link href={`/players/${entry.character_id}`} className="min-w-0"><p className="truncate font-semibold text-zinc-100 hover:text-pink-300">{entry.character_name || "Unnamed Citizen"}</p><p className="mt-1 text-xs text-zinc-600">View profile</p></Link><p className={`text-right font-display text-base font-semibold ${entry.rank === 1 ? accent : "text-zinc-300"}`}>{format(entry.value)}</p></li>)}</ol> : <div className="grid min-h-72 place-items-center p-8 text-center"><div><Medal className="mx-auto text-zinc-700" size={28} /><p className="mt-4 text-sm leading-6 text-zinc-500">No public citizens have qualifying data yet.</p></div></div>}</section>;
 }
 
 function Rank({ rank }: { rank: number }) {

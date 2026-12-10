@@ -90,7 +90,7 @@ class AnnouncementController extends Controller
         }
 
         $auto = app(DiscordWebhookSettings::class)->get()['announcement_auto_publish'];
-        if ($request->boolean('send_to_discord') || $auto) {
+        if ($request->boolean('send_to_discord') || ($auto && ! $announcement->discord_published_at)) {
             PublishDiscordContent::dispatch('announcement', $announcement->id);
         }
     }

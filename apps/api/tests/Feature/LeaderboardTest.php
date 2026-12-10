@@ -24,6 +24,7 @@ class LeaderboardTest extends TestCase
         $response->assertJsonPath('data.most_active.0.character_name', 'Maya Santos');
         $this->assertStringNotContainsString('Hidden Citizen', $response->getContent());
         $this->assertStringNotContainsString('external_ref_hash', $response->getContent());
+        $response->assertJsonMissingPath('data.richest.0.occupation');
     }
 
     public function test_a_leaderboard_category_can_be_disabled(): void

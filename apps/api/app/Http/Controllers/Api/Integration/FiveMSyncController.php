@@ -72,6 +72,16 @@ class FiveMSyncController extends Controller
             'events.*.avatar_url' => ['nullable', 'url:http,https', 'max:2048'],
             'events.*.wealth' => ['nullable', 'integer', 'min:0', 'max:9007199254740991'],
             'events.*.wanted_points' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
+            'events.*.cash_balance' => ['nullable', 'integer', 'min:0', 'max:9007199254740991'],
+            'events.*.bank_balance' => ['nullable', 'integer', 'min:0', 'max:9007199254740991'],
+            'events.*.kills' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
+            'events.*.deaths' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
+            'events.*.properties' => ['nullable', 'array', 'max:100'],
+            'events.*.properties.*' => ['string', 'max:160'],
+            'events.*.vehicles' => ['nullable', 'array', 'max:200'],
+            'events.*.vehicles.*' => ['string', 'max:160'],
+            'events.*.achievements' => ['nullable', 'array', 'max:50'],
+            'events.*.achievements.*' => ['string', 'max:120'],
             'events.*.occurred_at' => ['required', 'date'],
         ]);
 
@@ -129,7 +139,15 @@ class FiveMSyncController extends Controller
                 'avatar_url' => $event['avatar_url'] ?? null,
                 'wealth' => $event['wealth'] ?? null,
                 'wanted_points' => $event['wanted_points'] ?? null,
+                'cash_balance' => $event['cash_balance'] ?? null,
+                'bank_balance' => $event['bank_balance'] ?? null,
+                'kills' => $event['kills'] ?? null,
+                'deaths' => $event['deaths'] ?? null,
+                'properties' => $event['properties'] ?? null,
+                'vehicles' => $event['vehicles'] ?? null,
+                'achievements' => $event['achievements'] ?? null,
                 'leaderboard_synced_at' => $event['occurred_at'],
+                'profile_synced_at' => $event['occurred_at'],
                 'last_active_at' => $event['occurred_at'],
             ], fn ($value) => $value !== null))->save();
             $this->linkCharacterFromDiscord($character, $event['discord_ref'] ?? null);

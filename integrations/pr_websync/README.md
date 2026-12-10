@@ -45,6 +45,8 @@ New characters are public by default and appear in public player listings and le
 
 The resource synchronizes cash plus bank balance for the Richest leaderboard and verified playtime for Most Active. Most Wanted reads the first numeric ESX player-data or metadata key listed in `Config.WantedScoreFields`; add the key used by your justice resource when necessary. Online characters refresh these values every five minutes.
 
+The private website profile can also synchronize kills, deaths, properties, vehicles, and achievements. Map your resources' ESX player-data or metadata keys in `Config.KillFields`, `Config.DeathFields`, `Config.PropertyFields`, `Config.VehicleFields`, and `Config.AchievementFields`. Missing values remain visibly unsynchronized; the website does not invent zeroes. Property, vehicle, finance, occupation, and wanted data are excluded from the public-profile endpoint.
+
 Leaderboard values are returned publicly only when `characters.is_public` is enabled. Raw identifiers, inventories, account details, and private characters are never included.
 
 ## Website account linking

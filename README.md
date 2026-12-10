@@ -95,6 +95,12 @@ DISCORD_ROLE_MAP={"discord-role-id":"moderator"}
 
 When a player joins FiveM with Discord running, the signed server resource synchronizes the server-observed Discord identifier. Signing in at `/account` then finds matching characters automatically; no link command or browser-supplied identifier is used. The integration automatically captures the GTA ped portrait used by profile interfaces and uses it for website character avatars; Discord avatars are not used.
 
+## Discord announcement and patch-note publishing
+
+Create two Discord webhooks in the channels that should receive announcements and patch notes. Sign in to `/admin/settings`, then configure each webhook independently. The settings panel controls the webhook display name, avatar, embed colors, website-link labels, optional role mention, and whether newly published content is sent automatically.
+
+Webhook URLs are encrypted with `APP_KEY`, stored only in Laravel, and never returned to the browser. Keep the same `APP_KEY` after saving them or enter the webhook URLs again. Set `FRONTEND_URL` to the public website origin so embed titles and “Continue on the website” links open the exact announcement or patch note. Discord delivery runs through Laravel's queue, so keep the queue worker running; the root `bun run dev` and `bun run start` commands already include it.
+
 ## Donator Discord and private finance
 
 Configure the exclusive donator Discord invite in the Laravel environment:

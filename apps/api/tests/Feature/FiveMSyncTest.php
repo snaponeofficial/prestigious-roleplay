@@ -59,6 +59,13 @@ class FiveMSyncTest extends TestCase
             'avatar_url' => 'https://profiles.example-r2.com/citizen.webp',
             'wealth' => 1250000,
             'wanted_points' => 42,
+            'cash_balance' => 250000,
+            'bank_balance' => 1000000,
+            'kills' => 18,
+            'deaths' => 11,
+            'properties' => ['Vinewood Apartment'],
+            'vehicles' => ['PR 1001'],
+            'achievements' => ['Founding Citizen'],
             'occurred_at' => now()->toIso8601String(),
         ]]];
 
@@ -71,6 +78,14 @@ class FiveMSyncTest extends TestCase
         $this->assertSame('https://profiles.example-r2.com/citizen.webp', $character->avatar_url);
         $this->assertSame(1250000, $character->wealth);
         $this->assertSame(42, $character->wanted_points);
+        $this->assertSame(250000, $character->cash_balance);
+        $this->assertSame(1000000, $character->bank_balance);
+        $this->assertSame(18, $character->kills);
+        $this->assertSame(11, $character->deaths);
+        $this->assertSame(['Vinewood Apartment'], $character->properties);
+        $this->assertSame(['PR 1001'], $character->vehicles);
+        $this->assertSame(['Founding Citizen'], $character->achievements);
+        $this->assertNotNull($character->profile_synced_at);
         $this->assertTrue($character->is_public);
         $this->assertNotNull($character->leaderboard_synced_at);
         $this->assertSame(64, strlen($session->getRawOriginal('player_ref_hash')));

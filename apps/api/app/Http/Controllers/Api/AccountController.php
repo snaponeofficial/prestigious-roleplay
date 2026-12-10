@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Character;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -13,19 +14,64 @@ class AccountController extends Controller
         $user = $request->user()->load([
             'playerProfile',
             'linkedAccounts' => fn ($query) => $query->where('provider', 'discord'),
-            'characters' => fn ($query) => $query->latest('last_active_at'),
+            'characters' => fn ($query) => $query
+                ->withExists(['sessions as is_online' => fn ($session) => $session->whereNull('disconnected_at')])
+                ->orderByDesc('is_online')
+                ->latest('last_active_at'),
         ]);
 
         return response()->json(['data' => [
             'id' => $user->id,
             'name' => $user->name,
-            'profile' => $user->playerProfile,
-            'linked_accounts' => $user->linkedAccounts,
-            'characters' => $user->characters,
+            'profile' => $user->playerProfile ? [
+                'display_name' => $user->playerProfile->display_name,
+                'avatar_url' => $user->playerProfile->avatar_url,
+            ] : null,
+            'discord_verified' => $user->linkedAccounts->isNotEmpty(),
+            'characters' => $user->characters->map(fn (Character $character) => [
+                'id' => $character->id,
+                'character_name' => trim($character->first_name.' '.$character->last_name),
+                'first_name' => $character->first_name,
+                'last_name' => $character->last_name,
+                'occupation' => $character->occupation,
+                'avatar_url' => $character->avatar_url,
+                'playtime_seconds' => (int) $character->playtime_seconds,
+                'wealth' => $character->wealth,
+                'wanted_points' => $character->wanted_points,
+                'cash_balance' => $character->cash_balance,
+                'bank_balance' => $character->bank_balance,
+                'kills' => $character->kills,
+                'deaths' => $character->deaths,
+                'properties' => $character->properties,
+                'vehicles' => $character->vehicles,
+                'achievements' => $character->achievements,
+                'is_public' => $character->is_public,
+                'is_online' => (bool) $character->is_online,
+                'first_seen_at' => $character->first_seen_at,
+                'last_active_at' => $character->last_active_at,
+                'profile_synced_at' => $character->profile_synced_at,
+                'ranks' => [
+                    'playtime' => $this->rankFor($character, 'playtime_seconds'),
+                    'kills' => $this->rankFor($character, 'kills'),
+                    'wealth' => $this->rankFor($character, 'wealth'),
+                ],
+            ]),
             'ticket_counts' => [
                 'open' => $user->supportTickets()->whereNotIn('status', ['resolved', 'closed'])->count(),
                 'total' => $user->supportTickets()->count(),
             ],
         ]]);
+    }
+
+    private function rankFor(Character $character, string $metric): ?array
+    {
+        if ($character->{$metric} === null) {
+            return null;
+        }
+
+        return [
+            'position' => Character::query()->whereNotNull($metric)->where($metric, '>', $character->{$metric})->count() + 1,
+            'total' => Character::query()->whereNotNull($metric)->count(),
+        ];
     }
 }

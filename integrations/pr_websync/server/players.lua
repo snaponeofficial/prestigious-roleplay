@@ -31,17 +31,40 @@ local function accountMoney(xPlayer, accountName)
     return tonumber(account.money or account.amount or 0) or 0
 end
 
-local function publicWealth(xPlayer)
+local function balances(xPlayer)
     local cash = xPlayer and xPlayer.getMoney and tonumber(xPlayer.getMoney()) or accountMoney(xPlayer, 'money')
-    return math.max(0, math.floor((cash or 0) + accountMoney(xPlayer, 'bank')))
+    local bank = accountMoney(xPlayer, 'bank')
+    return math.max(0, math.floor(cash or 0)), math.max(0, math.floor(bank))
 end
 
-local function wantedPoints(xPlayer)
+local function numericField(xPlayer, fields)
     if not xPlayer then return nil end
-    for _, field in ipairs(Config.WantedScoreFields or {}) do
+    for _, field in ipairs(fields or {}) do
         local value = xPlayer.get and xPlayer.get(field) or nil
         if value == nil and xPlayer.getMeta then value = xPlayer.getMeta(field) end
         if tonumber(value) then return math.max(0, math.floor(tonumber(value))) end
+    end
+    return nil
+end
+
+local function listField(xPlayer, fields, preferredKeys, maximumItems, maximumLength)
+    if not xPlayer then return nil end
+    for _, field in ipairs(fields or {}) do
+        local value = xPlayer.get and xPlayer.get(field) or nil
+        if value == nil and xPlayer.getMeta then value = xPlayer.getMeta(field) end
+        if type(value) == 'table' then
+            local result = {}
+            for _, item in pairs(value) do
+                local label = type(item) == 'string' and item or nil
+                if type(item) == 'table' then
+                    for _, key in ipairs(preferredKeys or {}) do
+                        if type(item[key]) == 'string' and item[key] ~= '' then label = item[key]; break end
+                    end
+                end
+                if label and #result < maximumItems then result[#result + 1] = label:sub(1, maximumLength) end
+            end
+            return result
+        end
     end
     return nil
 end
@@ -84,12 +107,18 @@ function PCRPlayers.characterSelected(playerId, xPlayer)
     local job = xPlayer.getJob and xPlayer.getJob() or nil
     local firstName = xPlayer.get and xPlayer.get('firstName') or nil
     local lastName = xPlayer.get and xPlayer.get('lastName') or nil
+    local cash, bank = balances(xPlayer)
     enqueue({
         event = 'character_selected', session_id = session.id, player_ref = session.playerRef,
         discord_ref = session.discordRef,
         character_ref = xPlayer.identifier, first_name = firstName, last_name = lastName,
         occupation = job and job.name or nil, avatar_url = profileAvatar(xPlayer),
-        wealth = publicWealth(xPlayer), wanted_points = wantedPoints(xPlayer),
+        cash_balance = cash, bank_balance = bank, wealth = cash + bank,
+        wanted_points = numericField(xPlayer, Config.WantedScoreFields),
+        kills = numericField(xPlayer, Config.KillFields), deaths = numericField(xPlayer, Config.DeathFields),
+        properties = listField(xPlayer, Config.PropertyFields, { 'label', 'name', 'property' }, 100, 160),
+        vehicles = listField(xPlayer, Config.VehicleFields, { 'plate', 'label', 'name', 'model' }, 200, 160),
+        achievements = listField(xPlayer, Config.AchievementFields, { 'label', 'name', 'title' }, 50, 120),
         occurred_at = os.date('!%Y-%m-%dT%H:%M:%SZ')
     })
 end

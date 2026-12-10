@@ -69,7 +69,7 @@ class PublicContentController extends Controller
                 : $query->whereDoesntHave('sessions', fn ($session) => $session->whereNull('disconnected_at'));
         }
 
-        return response()->json($query->latest('last_active_at')->paginate(24)->through(fn (Character $character) => [
+        return response()->json($query->orderByDesc('is_online')->latest('last_active_at')->paginate(24)->through(fn (Character $character) => [
             'id' => $character->id,
             'character_name' => trim($character->first_name.' '.$character->last_name),
             'occupation' => $character->occupation,
@@ -78,6 +78,30 @@ class PublicContentController extends Controller
             'is_online' => $character->is_online,
             'last_active_at' => $character->last_active_at,
         ]));
+    }
+
+    public function playerProfile(Character $character): JsonResponse
+    {
+        abort_unless($character->is_public, 404);
+        $character->loadExists(['sessions as is_online' => fn ($query) => $query->whereNull('disconnected_at')]);
+
+        return response()->json(['data' => [
+            'id' => $character->id,
+            'character_name' => trim($character->first_name.' '.$character->last_name),
+            'avatar_url' => $character->avatar_url,
+            'playtime_seconds' => (int) $character->playtime_seconds,
+            'kills' => $character->kills,
+            'deaths' => $character->deaths,
+            'achievements' => $character->achievements ?? [],
+            'is_online' => (bool) $character->is_online,
+            'first_seen_at' => $character->first_seen_at,
+            'last_active_at' => $character->last_active_at,
+            'profile_synced_at' => $character->profile_synced_at,
+            'ranks' => [
+                'playtime' => $this->publicRankFor($character, 'playtime_seconds'),
+                'kills' => $this->publicRankFor($character, 'kills'),
+            ],
+        ]]);
     }
 
     public function leaderboards(): JsonResponse
@@ -159,16 +183,29 @@ class PublicContentController extends Controller
             ->orderByDesc($metric)
             ->orderBy('id')
             ->limit($limit)
-            ->get(['id', 'first_name', 'last_name', 'occupation', 'avatar_url', $metric, 'leaderboard_synced_at'])
+            ->get(['id', 'first_name', 'last_name', 'avatar_url', $metric, 'leaderboard_synced_at'])
             ->values()
             ->map(fn (Character $character, int $index) => [
                 'rank' => $index + 1,
                 'character_id' => $character->id,
                 'character_name' => trim($character->first_name.' '.$character->last_name),
-                'occupation' => $character->occupation,
                 'avatar_url' => $character->avatar_url,
                 'value' => (int) $character->{$metric},
                 'synchronized_at' => $character->leaderboard_synced_at,
             ])->all();
+    }
+
+    private function publicRankFor(Character $character, string $metric): ?array
+    {
+        if ($character->{$metric} === null) {
+            return null;
+        }
+
+        $query = Character::query()->where('is_public', true)->whereNotNull($metric);
+
+        return [
+            'position' => (clone $query)->where($metric, '>', $character->{$metric})->count() + 1,
+            'total' => $query->count(),
+        ];
     }
 }

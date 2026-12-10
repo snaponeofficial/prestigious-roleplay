@@ -94,7 +94,7 @@ class PatchNoteController extends Controller
         }
 
         $auto = app(DiscordWebhookSettings::class)->get()['patch_notes_auto_publish'];
-        if ($request->boolean('send_to_discord') || $auto) {
+        if ($request->boolean('send_to_discord') || ($auto && ! $patchNote->discord_published_at)) {
             PublishDiscordContent::dispatch('patch_notes', $patchNote->id);
         }
     }

@@ -8,13 +8,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Character extends Model
 {
-    protected $fillable = ['user_id', 'external_ref_hash', 'discord_ref_hash', 'first_name', 'last_name', 'occupation', 'avatar_url', 'playtime_seconds', 'wealth', 'wanted_points', 'leaderboard_synced_at', 'is_public', 'first_seen_at', 'last_active_at'];
+    protected $fillable = ['user_id', 'external_ref_hash', 'discord_ref_hash', 'first_name', 'last_name', 'occupation', 'avatar_url', 'playtime_seconds', 'wealth', 'wanted_points', 'cash_balance', 'bank_balance', 'kills', 'deaths', 'properties', 'vehicles', 'achievements', 'leaderboard_synced_at', 'profile_synced_at', 'is_public', 'first_seen_at', 'last_active_at'];
 
     protected $hidden = ['external_ref_hash', 'discord_ref_hash'];
 
     protected function casts(): array
     {
-        return ['is_public' => 'boolean', 'first_seen_at' => 'datetime', 'last_active_at' => 'datetime', 'leaderboard_synced_at' => 'datetime'];
+        return ['is_public' => 'boolean', 'properties' => 'array', 'vehicles' => 'array', 'achievements' => 'array', 'first_seen_at' => 'datetime', 'last_active_at' => 'datetime', 'leaderboard_synced_at' => 'datetime', 'profile_synced_at' => 'datetime'];
     }
 
     public function user(): BelongsTo
