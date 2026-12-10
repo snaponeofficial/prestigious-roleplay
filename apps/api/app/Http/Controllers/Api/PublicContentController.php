@@ -76,6 +76,31 @@ class PublicContentController extends Controller
         ]));
     }
 
+    public function leaderboards(): JsonResponse
+    {
+        $limit = max(3, min(50, (int) config('leaderboards.limit', 10)));
+        $categories = [];
+
+        if (config('leaderboards.richest_enabled')) {
+            $categories['richest'] = $this->leaderboard('wealth', $limit);
+        }
+        if (config('leaderboards.most_wanted_enabled')) {
+            $categories['most_wanted'] = $this->leaderboard('wanted_points', $limit);
+        }
+        if (config('leaderboards.most_active_enabled')) {
+            $categories['most_active'] = $this->leaderboard('playtime_seconds', $limit);
+        }
+
+        return response()->json([
+            'data' => $categories,
+            'meta' => [
+                'limit' => $limit,
+                'last_synchronized_at' => Character::query()->where('is_public', true)->max('leaderboard_synced_at'),
+                'privacy' => 'Only characters approved for public visibility are ranked.',
+            ],
+        ]);
+    }
+
     public function patchNotes(): JsonResponse
     {
         return response()->json(PatchNote::query()->whereNotNull('published_at')->where('published_at', '<=', now())->latest('published_at')->paginate(12));
@@ -96,5 +121,27 @@ class PublicContentController extends Controller
     public function streamers(): JsonResponse
     {
         return response()->json(['data' => Streamer::query()->where('is_public', true)->orderByDesc('is_featured')->orderByDesc('is_live')->get()]);
+    }
+
+    private function leaderboard(string $metric, int $limit): array
+    {
+        return Character::query()
+            ->where('is_public', true)
+            ->whereNotNull($metric)
+            ->where($metric, '>', 0)
+            ->orderByDesc($metric)
+            ->orderBy('id')
+            ->limit($limit)
+            ->get(['id', 'first_name', 'last_name', 'occupation', 'avatar_url', $metric, 'leaderboard_synced_at'])
+            ->values()
+            ->map(fn (Character $character, int $index) => [
+                'rank' => $index + 1,
+                'character_id' => $character->id,
+                'character_name' => trim($character->first_name.' '.$character->last_name),
+                'occupation' => $character->occupation,
+                'avatar_url' => $character->avatar_url,
+                'value' => (int) $character->{$metric},
+                'synchronized_at' => $character->leaderboard_synced_at,
+            ])->all();
     }
 }

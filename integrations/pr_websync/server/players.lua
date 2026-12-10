@@ -24,6 +24,28 @@ local function profileAvatar(xPlayer)
     return nil
 end
 
+local function accountMoney(xPlayer, accountName)
+    if not xPlayer or not xPlayer.getAccount then return 0 end
+    local account = xPlayer.getAccount(accountName)
+    if not account then return 0 end
+    return tonumber(account.money or account.amount or 0) or 0
+end
+
+local function publicWealth(xPlayer)
+    local cash = xPlayer and xPlayer.getMoney and tonumber(xPlayer.getMoney()) or accountMoney(xPlayer, 'money')
+    return math.max(0, math.floor((cash or 0) + accountMoney(xPlayer, 'bank')))
+end
+
+local function wantedPoints(xPlayer)
+    if not xPlayer then return nil end
+    for _, field in ipairs(Config.WantedScoreFields or {}) do
+        local value = xPlayer.get and xPlayer.get(field) or nil
+        if value == nil and xPlayer.getMeta then value = xPlayer.getMeta(field) end
+        if tonumber(value) then return math.max(0, math.floor(tonumber(value))) end
+    end
+    return nil
+end
+
 local function enqueue(event)
     pending[#pending + 1] = event
     if #pending >= Config.MaximumBatchSize then PCRPlayers.flush() end
@@ -67,6 +89,7 @@ function PCRPlayers.characterSelected(playerId, xPlayer)
         discord_ref = session.discordRef,
         character_ref = xPlayer.identifier, first_name = firstName, last_name = lastName,
         occupation = job and job.name or nil, avatar_url = profileAvatar(xPlayer),
+        wealth = publicWealth(xPlayer), wanted_points = wantedPoints(xPlayer),
         occurred_at = os.date('!%Y-%m-%dT%H:%M:%SZ')
     })
 end
@@ -85,4 +108,15 @@ end)
 
 CreateThread(function()
     while true do Wait(Config.PlayerFlushIntervalMs); PCRPlayers.flush() end
+end)
+
+CreateThread(function()
+    while true do
+        Wait(Config.LeaderboardSyncIntervalMs)
+        local ESX = exports['es_extended']:getSharedObject()
+        for playerId in pairs(sessions) do
+            local xPlayer = ESX.GetPlayerFromId(playerId)
+            if xPlayer then PCRPlayers.characterSelected(playerId, xPlayer) end
+        end
+    end
 end)

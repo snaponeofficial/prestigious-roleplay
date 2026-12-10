@@ -74,6 +74,8 @@ bun run build
 
 See [`integrations/pr_websync/README.md`](integrations/pr_websync/README.md) for installation and server convars. The integration uses timestamped HMAC-SHA256 signatures, one-time nonces, batching, and exponential retry. Raw player identifiers are never stored by the website database.
 
+The public `/leaderboards` route ranks opted-in characters by synchronized cash-plus-bank wealth, configured wanted points, and verified playtime. Categories and result limits can be controlled with the `LEADERBOARD_*` API environment values.
+
 ## Discord and player accounts
 
 Create a Discord application, then set its OAuth redirect to `http://localhost:3000/api/auth/discord/callback` locally (or the same path on the production web domain). Configure these API environment values:

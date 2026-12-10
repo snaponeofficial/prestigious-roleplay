@@ -9,11 +9,16 @@ Config.NextRestartIso = nil
 
 Config.HeartbeatIntervalMs = 30000
 Config.PlayerFlushIntervalMs = 5000
+Config.LeaderboardSyncIntervalMs = 300000
 Config.MaximumBatchSize = 100
 Config.RequestTimeoutMs = 10000
 Config.MaximumRetries = 5
 Config.RetryBaseMs = 1000
 Config.Debug = false
+
+-- The first numeric ESX player value found here becomes the public wanted score.
+-- Add your custom wanted resource's player-data key if it uses a different name.
+Config.WantedScoreFields = { 'wanted_points', 'wanted_score', 'criminal_points' }
 
 -- Production requires HTTPS. Local HTTP is accepted only for loopback development.
 Config.RequireHttps = true

@@ -56,6 +56,8 @@ class FiveMSyncTest extends TestCase
             'last_name' => 'Dela Cruz',
             'occupation' => 'mechanic',
             'avatar_url' => 'https://profiles.example-r2.com/citizen.webp',
+            'wealth' => 1250000,
+            'wanted_points' => 42,
             'occurred_at' => now()->toIso8601String(),
         ]]];
 
@@ -66,6 +68,9 @@ class FiveMSyncTest extends TestCase
         $this->assertSame(64, strlen($character->getRawOriginal('external_ref_hash')));
         $this->assertSame(64, strlen($character->getRawOriginal('discord_ref_hash')));
         $this->assertSame('https://profiles.example-r2.com/citizen.webp', $character->avatar_url);
+        $this->assertSame(1250000, $character->wealth);
+        $this->assertSame(42, $character->wanted_points);
+        $this->assertNotNull($character->leaderboard_synced_at);
         $this->assertSame(64, strlen($session->getRawOriginal('player_ref_hash')));
         $this->assertDatabaseMissing('characters', ['external_ref_hash' => 'char:private-character-identifier']);
         $this->assertDatabaseMissing('characters', ['discord_ref_hash' => 'discord:123456789']);

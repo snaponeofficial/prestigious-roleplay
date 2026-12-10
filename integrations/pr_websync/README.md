@@ -41,6 +41,12 @@ Every request includes a key, timestamp, unique nonce, and HMAC-SHA256 signature
 
 Public visibility is never enabled by the resource. Staff must explicitly set `characters.is_public` after confirming the community privacy policy.
 
+## Public leaderboards
+
+The resource synchronizes cash plus bank balance for the Richest leaderboard and verified playtime for Most Active. Most Wanted reads the first numeric ESX player-data or metadata key listed in `Config.WantedScoreFields`; add the key used by your justice resource when necessary. Online characters refresh these values every five minutes.
+
+Leaderboard values are returned publicly only when `characters.is_public` is enabled. Raw identifiers, inventories, account details, and private characters are never included.
+
 ## Website account linking
 
 Account linking is automatic. When a player joins with Discord running, the resource submits the server-observed `discord:` identifier through the signed API channel. Discord OAuth hashes the verified Discord account with the same private pepper and attaches matching characters without accepting identifiers from the browser.

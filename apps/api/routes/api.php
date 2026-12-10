@@ -18,6 +18,7 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/server/status', [PublicContentController::class, 'serverStatus'])->middleware('throttle:60,1');
     Route::get('/server/statistics', [PublicContentController::class, 'serverStatistics'])->middleware('throttle:60,1');
     Route::get('/players', [PublicContentController::class, 'players'])->middleware('throttle:60,1');
+    Route::get('/leaderboards', [PublicContentController::class, 'leaderboards'])->middleware('throttle:60,1');
     Route::get('/announcements', [PublicContentController::class, 'announcements']);
     Route::get('/patch-notes', [PublicContentController::class, 'patchNotes']);
     Route::get('/rules', [PublicContentController::class, 'rules']);

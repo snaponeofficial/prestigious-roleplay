@@ -69,6 +69,8 @@ class FiveMSyncController extends Controller
             'events.*.last_name' => ['nullable', 'string', 'max:80'],
             'events.*.occupation' => ['nullable', 'string', 'max:100'],
             'events.*.avatar_url' => ['nullable', 'url:http,https', 'max:2048'],
+            'events.*.wealth' => ['nullable', 'integer', 'min:0', 'max:9007199254740991'],
+            'events.*.wanted_points' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
             'events.*.occurred_at' => ['required', 'date'],
         ]);
 
@@ -97,6 +99,9 @@ class FiveMSyncController extends Controller
                 'last_name' => $event['last_name'] ?? null,
                 'occupation' => $event['occupation'] ?? null,
                 'avatar_url' => $event['avatar_url'] ?? null,
+                'wealth' => $event['wealth'] ?? null,
+                'wanted_points' => $event['wanted_points'] ?? null,
+                'leaderboard_synced_at' => $event['occurred_at'],
                 'last_active_at' => $event['occurred_at'],
             ], fn ($value) => $value !== null))->save();
             $this->linkCharacterFromDiscord($character, $event['discord_ref'] ?? null);
