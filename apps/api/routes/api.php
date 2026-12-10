@@ -4,6 +4,8 @@ use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\Admin\AnnouncementController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\FinanceController;
+use App\Http\Controllers\Api\Admin\PatchNoteController;
+use App\Http\Controllers\Api\Admin\SettingsController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DiscordOAuthController;
 use App\Http\Controllers\Api\Integration\FiveMSyncController;
@@ -42,6 +44,16 @@ Route::prefix('v1')->group(function (): void {
             Route::apiResource('announcements', AnnouncementController::class)
                 ->except('show')
                 ->middleware('permission:announcements.manage');
+            Route::post('/announcements/{announcement}/discord', [AnnouncementController::class, 'sendDiscord'])->middleware('permission:announcements.manage');
+            Route::apiResource('patch-notes', PatchNoteController::class)
+                ->except('show')
+                ->middleware('permission:patch-notes.manage');
+            Route::post('/patch-notes/{patchNote}/discord', [PatchNoteController::class, 'sendDiscord'])->middleware('permission:patch-notes.manage');
+            Route::middleware('permission:settings.manage')->prefix('settings')->group(function (): void {
+                Route::get('/', [SettingsController::class, 'show']);
+                Route::put('/', [SettingsController::class, 'update']);
+                Route::post('/discord/test', [SettingsController::class, 'test'])->middleware('throttle:5,1');
+            });
             Route::middleware(['permission:finance.manage', 'finance.admin'])->prefix('finance')->group(function (): void {
                 Route::get('/', [FinanceController::class, 'index']);
                 Route::post('/packages', [FinanceController::class, 'storePackage']);

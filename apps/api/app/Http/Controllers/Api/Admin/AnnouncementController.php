@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\PublishDiscordContent;
 use App\Models\Announcement;
 use App\Models\AuditLog;
+use App\Services\DiscordWebhookSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -22,8 +24,12 @@ class AnnouncementController extends Controller
         $data = $this->validated($request);
         $data['author_id'] = $request->user()->id;
         $data['slug'] = $data['slug'] ?? Str::slug($data['title']).'-'.Str::lower(Str::random(5));
+        if ($data['status'] === 'published' && empty($data['published_at'])) {
+            $data['published_at'] = now();
+        }
         $announcement = Announcement::query()->create($data);
         $this->audit($request, 'announcement.created', $announcement, null, $announcement->toArray());
+        $this->dispatchDiscordIfRequested($request, $announcement);
 
         return response()->json(['data' => $announcement], 201);
     }
@@ -31,8 +37,13 @@ class AnnouncementController extends Controller
     public function update(Request $request, Announcement $announcement): JsonResponse
     {
         $before = $announcement->toArray();
-        $announcement->update($this->validated($request, $announcement));
+        $data = $this->validated($request, $announcement);
+        if ($data['status'] === 'published' && empty($data['published_at'])) {
+            $data['published_at'] = now();
+        }
+        $announcement->update($data);
         $this->audit($request, 'announcement.updated', $announcement, $before, $announcement->fresh()->toArray());
+        $this->dispatchDiscordIfRequested($request, $announcement);
 
         return response()->json(['data' => $announcement->fresh()]);
     }
@@ -44,6 +55,15 @@ class AnnouncementController extends Controller
         $this->audit($request, 'announcement.archived', $announcement, $before, null);
 
         return response()->json(status: 204);
+    }
+
+    public function sendDiscord(Request $request, Announcement $announcement): JsonResponse
+    {
+        abort_unless($announcement->status === 'published' && $announcement->published_at, 422, 'Publish the announcement before sending it to Discord.');
+        PublishDiscordContent::dispatch('announcement', $announcement->id);
+        $this->audit($request, 'announcement.discord.queued', $announcement, null, ['queued' => true]);
+
+        return response()->json(['message' => 'Announcement queued for Discord delivery.'], 202);
     }
 
     private function validated(Request $request, ?Announcement $announcement = null): array
@@ -61,6 +81,18 @@ class AnnouncementController extends Controller
             'published_at' => ['nullable', 'date'],
             'expires_at' => ['nullable', 'date', 'after:published_at'],
         ]);
+    }
+
+    private function dispatchDiscordIfRequested(Request $request, Announcement $announcement): void
+    {
+        if ($announcement->status !== 'published' || ! $announcement->published_at) {
+            return;
+        }
+
+        $auto = app(DiscordWebhookSettings::class)->get()['announcement_auto_publish'];
+        if ($request->boolean('send_to_discord') || $auto) {
+            PublishDiscordContent::dispatch('announcement', $announcement->id);
+        }
     }
 
     private function audit(Request $request, string $action, Announcement $announcement, ?array $before, ?array $after): void
