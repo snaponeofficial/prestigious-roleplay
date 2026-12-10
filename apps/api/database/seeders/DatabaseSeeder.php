@@ -48,6 +48,8 @@ class DatabaseSeeder extends Seeder
             $role->permissions()->sync($permissions->whereIn('slug', $grants)->pluck('id'));
         }
 
+        $this->call(DonationPackageSeeder::class);
+
         if ($email = env('INITIAL_ADMIN_EMAIL')) {
             $password = env('INITIAL_ADMIN_PASSWORD');
             throw_unless($password, \RuntimeException::class, 'INITIAL_ADMIN_PASSWORD is required when INITIAL_ADMIN_EMAIL is configured.');

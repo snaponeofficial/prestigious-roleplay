@@ -7,6 +7,7 @@ use App\Models\DonationPackage;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\DonationPackageSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -14,6 +15,16 @@ use Tests\TestCase;
 class FinanceTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_official_donation_catalog_is_seeded_by_category(): void
+    {
+        $this->seed(DonationPackageSeeder::class);
+
+        $this->assertDatabaseCount('donation_packages', 33);
+        $this->assertDatabaseHas('donation_packages', ['name' => 'Bronze VIP', 'category' => 'prestigious_vip', 'price_cents' => 50000, 'status' => 'active']);
+        $this->assertDatabaseHas('donation_packages', ['name' => 'Illegal Product 1 — Premium', 'category' => 'illegal_product_businesses', 'slot_limit' => 3]);
+        $this->assertDatabaseHas('donation_packages', ['name' => '10/10 Exclusive Vehicle', 'category' => 'exclusive_vehicles', 'price_cents' => 1000000]);
+    }
 
     public function test_only_active_packages_are_public_and_donor_data_is_never_returned(): void
     {
