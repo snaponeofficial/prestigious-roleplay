@@ -46,7 +46,7 @@ Administrators must be able to manage website content and community information 
 - ESX Framework
 - Discord OAuth2
 - Discord Bot API
-- PayMongo payment gateway, subject to applicable platform and monetization requirements
+- Exclusive donator Discord for arranging community support; no website payment gateway
 
 Use current stable, mutually compatible dependency versions.
 
@@ -571,19 +571,15 @@ Each package supports:
 
 All monetization features must comply with applicable Cfx.re and Rockstar policies. Do not enable an external payment method for FiveM monetization where prohibited. Use the required authorized commerce provider where applicable.
 
-### Payment Management
+### Donation Management
 
-Where PayMongo is permitted for the intended transaction:
+The website does not process payments. Public support packages link players to the exclusive donator Discord, where authorized staff coordinate the request.
 
-- Generate secure checkout links.
-- Store payment references.
-- Verify payment webhooks.
-- Maintain transaction records.
-- Generate payment acknowledgments.
-- Prevent duplicate transactions.
-- Notify administrators upon successful payment.
-
-Never trust frontend payment confirmation alone.
+- Configure one server-side donator Discord invite.
+- Maintain private manual donation records for administrators and owners.
+- Store optional manual references and acknowledgments.
+- Prevent duplicate records through administrative review.
+- Never collect card, bank, e-wallet, or payment credentials on the website.
 
 Donation statuses:
 - Pending Payment
@@ -594,11 +590,11 @@ Donation statuses:
 - Refunded
 - Expired
 
-## 16. Fund Transparency
+## 16. Private Finance Dashboard
 
-Route: `/transparency`
+Route: `/admin/finance`
 
-Build a public community fund transparency dashboard.
+Build a private finance dashboard restricted to owners and authorized administrators.
 
 Display:
 - Total community contributions
@@ -623,7 +619,7 @@ Features:
 - Opening fund balance
 - Exportable administrative reports
 
-Hide private donor information, payment credentials and sensitive transaction references from the public.
+Do not expose donor information, financial totals, manual references, or expense records through public routes or APIs.
 
 ## 17. Support Center
 

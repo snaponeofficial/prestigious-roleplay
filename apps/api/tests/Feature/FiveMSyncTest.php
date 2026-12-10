@@ -9,6 +9,7 @@ use App\Models\ServerStatistic;
 use App\Models\ServerStatus;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class FiveMSyncTest extends TestCase
@@ -107,6 +108,25 @@ class FiveMSyncTest extends TestCase
 
         $this->assertSame($user->id, Character::query()->firstOrFail()->user_id);
         $this->assertSame('https://profiles.example-r2.com/automatic.webp', $user->fresh()->playerProfile->avatar_url);
+    }
+
+    public function test_signed_ped_headshot_becomes_the_character_avatar(): void
+    {
+        Storage::fake('public');
+        $characterRef = 'char:avatar-character';
+        $this->signedPost('/api/v1/integrations/fivem/player-events', ['events' => [[
+            'event' => 'character_selected', 'session_id' => 'avatar-session', 'player_ref' => 'license:avatar-player',
+            'character_ref' => $characterRef, 'occurred_at' => now()->toIso8601String(),
+        ]]])->assertOk();
+        $image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+
+        $response = $this->signedPost('/api/v1/integrations/fivem/avatar', ['player_ref' => 'license:avatar-player', 'character_ref' => $characterRef, 'image_data' => $image])->assertOk();
+
+        $character = Character::query()->firstOrFail();
+        $this->assertSame($response->json('data.avatar_url'), $character->avatar_url);
+        $filename = basename($character->avatar_url);
+        Storage::disk('public')->assertExists('character-avatars/'.$filename);
+        $this->get('/api/v1/character-avatars/'.$filename)->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
     }
 
     private function signedPost(string $uri, array $payload, ?string $nonce = null)

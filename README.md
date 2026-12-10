@@ -4,7 +4,7 @@ Official web and community platform for the Prestigious City Reborn Filipino Fiv
 
 ## Current status
 
-Phases 1–4 foundations are implemented. The repository contains the responsive Next.js public website, Laravel 13 REST API, Sanctum authentication, granular permissions, content management, audit logs, an authenticated admin dashboard, live server statistics, a privacy-aware player directory, Discord OAuth, verified character linking, private support tickets, public staff and streamer directories, and the signed `pr_websync` FiveM resource.
+Phases 1–5 foundations are implemented. The repository contains the responsive Next.js public website, Laravel 13 REST API, Sanctum authentication, granular permissions, content management, audit logs, an authenticated admin dashboard, live server statistics, a privacy-aware player directory, Discord OAuth, verified character linking, private support tickets, public staff and streamer directories, the signed `pr_websync` FiveM resource, a support catalog linked to the exclusive donator Discord, and private owner finance records.
 
 No live player, payment, or server values are simulated. Those surfaces remain clearly marked until their respective integrations are connected.
 
@@ -68,7 +68,7 @@ bun run build
 - Server values remain unavailable until the authenticated FiveM sync is configured.
 - Official rules are not duplicated or rewritten until the source content has been imported and approved.
 - Patch notes are not labeled as deployed without an authorized confirmation.
-- Payments are not implemented until the applicable FiveM monetization and commerce requirements have been reviewed.
+- The website does not collect payments or card details. Donation arrangements happen in the exclusive donator Discord and are recorded manually by authorized administrators.
 
 ## FiveM synchronization
 
@@ -93,8 +93,18 @@ DISCORD_ROLE_MAP={"discord-role-id":"moderator"}
 
 `DISCORD_ROLE_MAP` maps Discord role IDs to existing application role slugs such as `management`, `administrator`, `moderator`, or `support-staff`. Leave it as `{}` to disable role synchronization. The bot token and OAuth secret remain server-side only.
 
-When a player joins FiveM with Discord running, the signed server resource synchronizes the server-observed Discord identifier. Signing in at `/account` then finds matching characters automatically; no link command or browser-supplied identifier is used. Profile pictures remain sourced from the stored game/R2 profile rather than Discord.
+When a player joins FiveM with Discord running, the signed server resource synchronizes the server-observed Discord identifier. Signing in at `/account` then finds matching characters automatically; no link command or browser-supplied identifier is used. The integration automatically captures the GTA ped portrait used by profile interfaces and uses it for website character avatars; Discord avatars are not used.
+
+## Donator Discord and private finance
+
+Configure the exclusive donator Discord invite in the Laravel environment:
+
+```dotenv
+DONATOR_DISCORD_INVITE_URL=https://discord.gg/your-invite
+```
+
+Support packages are public at `/donations`, and their action buttons open the configured Discord invite. There is no payment gateway or checkout endpoint. Donor identities, manual references, income, refunds, expenses, and available balance are available only at `/admin/finance` to `super-administrator`, `management`, and `administrator` roles. There is no public fund-transparency endpoint.
 
 ## Next milestone
 
-Phase 5 covers approved monetization integration, payment management, and financial transparency after the applicable platform requirements have been reviewed.
+Phase 6 covers security testing, performance optimization, responsive testing, backups, and production deployment documentation.

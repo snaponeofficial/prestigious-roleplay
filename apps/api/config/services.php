@@ -46,4 +46,8 @@ return [
         'role_map' => json_decode((string) env('DISCORD_ROLE_MAP', '{}'), true) ?: [],
     ],
 
+    'donator_discord' => [
+        'invite_url' => env('DONATOR_DISCORD_INVITE_URL'),
+    ],
+
 ];

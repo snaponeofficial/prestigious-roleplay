@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Announcement;
 use App\Models\Character;
+use App\Models\DonationPackage;
 use App\Models\PatchNote;
 use App\Models\RuleCategory;
 use App\Models\ServerStatistic;
@@ -13,6 +14,8 @@ use App\Models\StaffMember;
 use App\Models\Streamer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class PublicContentController extends Controller
 {
@@ -70,6 +73,7 @@ class PublicContentController extends Controller
             'id' => $character->id,
             'character_name' => trim($character->first_name.' '.$character->last_name),
             'occupation' => $character->occupation,
+            'avatar_url' => $character->avatar_url,
             'playtime_seconds' => $character->playtime_seconds,
             'is_online' => $character->is_online,
             'last_active_at' => $character->last_active_at,
@@ -121,6 +125,29 @@ class PublicContentController extends Controller
     public function streamers(): JsonResponse
     {
         return response()->json(['data' => Streamer::query()->where('is_public', true)->orderByDesc('is_featured')->orderByDesc('is_live')->get()]);
+    }
+
+    public function donationPackages(): JsonResponse
+    {
+        $packages = DonationPackage::query()
+            ->where('status', 'active')
+            ->where(fn ($query) => $query->whereNull('slot_limit')->orWhereColumn('slots_fulfilled', '<', 'slot_limit'))
+            ->orderBy('sort_order')
+            ->orderBy('price_cents')
+            ->get(['id', 'name', 'slug', 'category', 'description', 'image_url', 'price_cents', 'currency', 'included_benefits', 'terms', 'slot_limit', 'slots_fulfilled']);
+
+        return response()->json(['data' => $packages, 'meta' => ['donator_discord_invite_url' => config('services.donator_discord.invite_url')]]);
+    }
+
+    public function characterAvatar(string $filename): BinaryFileResponse
+    {
+        $path = 'character-avatars/'.$filename;
+        abort_unless(Storage::disk('public')->exists($path), 404);
+
+        return response()->file(Storage::disk('public')->path($path), [
+            'Cache-Control' => 'public, max-age=86400, stale-while-revalidate=604800',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     private function leaderboard(string $metric, int $limit): array

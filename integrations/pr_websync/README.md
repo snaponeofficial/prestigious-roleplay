@@ -1,6 +1,6 @@
 # pr_websync
 
-Server-only FiveM resource that synchronizes heartbeat, population, character selection, sessions, and playtime with the Prestigious City Laravel API.
+FiveM resource that synchronizes heartbeat, population, character selection, sessions, playtime, leaderboard data, and the local GTA character portrait with the Prestigious City Laravel API.
 
 ## Requirements
 
@@ -51,4 +51,22 @@ Leaderboard values are returned publicly only when `characters.is_public` is ena
 
 Account linking is automatic. When a player joins with Discord running, the resource submits the server-observed `discord:` identifier through the signed API channel. Discord OAuth hashes the verified Discord account with the same private pepper and attaches matching characters without accepting identifiers from the browser.
 
-If the ESX player object exposes an HTTPS R2 profile URL in `profile`, `profile_picture`, or `avatar_url`, the resource synchronizes it as the character avatar. Existing `player_profiles.avatar_url` values always take precedence, and Discord avatars are never copied into player profiles.
+If the ESX player object exposes an HTTPS profile URL in `profile`, `profile_picture`, or `avatar_url`, the resource synchronizes it as the character avatar. A newly captured GTA portrait replaces that character's stored avatar and updates the linked website profile; Discord avatars are never copied into player profiles.
+
+## Automatic GTA character portrait
+
+After ESX loads a character, the client registers the same ped-headshot texture used by GTA profile interfaces, converts it to a JPEG inside the resource NUI, and sends it to the server. Only the server can submit the image through the signed API channel. Laravel validates the decoded image, stores it under `storage/app/public/character-avatars`, and exposes it through the website avatar proxy.
+
+Players can refresh the portrait after changing appearance with:
+
+```text
+/refreshavatar
+```
+
+Appearance resources can also call the client export after saving a skin:
+
+```lua
+exports['pr_websync']:captureCharacterAvatar()
+```
+
+Avatar capture settings are in `shared/avatar_config.lua`. The HMAC credentials remain in the server-only `config.lua` and are never loaded by the client.

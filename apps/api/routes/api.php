@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\Admin\AnnouncementController;
 use App\Http\Controllers\Api\Admin\DashboardController;
+use App\Http\Controllers\Api\Admin\FinanceController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DiscordOAuthController;
 use App\Http\Controllers\Api\Integration\FiveMSyncController;
@@ -24,6 +25,8 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/rules', [PublicContentController::class, 'rules']);
     Route::get('/staff', [PublicContentController::class, 'staff']);
     Route::get('/streamers', [PublicContentController::class, 'streamers']);
+    Route::get('/donation-packages', [PublicContentController::class, 'donationPackages']);
+    Route::get('/character-avatars/{filename}', [PublicContentController::class, 'characterAvatar'])->where('filename', '[a-f0-9]{32}\.(png|jpg)');
 
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::get('/auth/me', [AuthController::class, 'me']);
@@ -39,11 +42,20 @@ Route::prefix('v1')->group(function (): void {
             Route::apiResource('announcements', AnnouncementController::class)
                 ->except('show')
                 ->middleware('permission:announcements.manage');
+            Route::middleware(['permission:finance.manage', 'finance.admin'])->prefix('finance')->group(function (): void {
+                Route::get('/', [FinanceController::class, 'index']);
+                Route::post('/packages', [FinanceController::class, 'storePackage']);
+                Route::patch('/packages/{package}', [FinanceController::class, 'updatePackage']);
+                Route::post('/donations', [FinanceController::class, 'storeDonation']);
+                Route::patch('/donations/{donation}', [FinanceController::class, 'updateDonation']);
+                Route::post('/expenses', [FinanceController::class, 'storeExpense']);
+            });
         });
     });
 
     Route::prefix('integrations/fivem')->middleware(['fivem.signature', 'throttle:120,1'])->group(function (): void {
         Route::post('/heartbeat', [FiveMSyncController::class, 'heartbeat']);
         Route::post('/player-events', [FiveMSyncController::class, 'playerEvents']);
+        Route::post('/avatar', [FiveMSyncController::class, 'avatar']);
     });
 });

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureFinanceAdministrator;
 use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\VerifyFiveMSignature;
 use Illuminate\Foundation\Application;
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'permission' => EnsurePermission::class,
+            'finance.admin' => EnsureFinanceAdministrator::class,
             'fivem.signature' => VerifyFiveMSignature::class,
         ]);
     })

@@ -35,10 +35,10 @@ class DatabaseSeeder extends Seeder
             'super-administrator' => $permissions->keys()->all(),
             'management' => ['dashboard.view', 'announcements.manage', 'patch-notes.manage', 'rules.manage', 'players.view', 'support.manage', 'finance.manage', 'audit-logs.view'],
             'developer' => ['dashboard.view', 'patch-notes.manage', 'settings.manage', 'audit-logs.view'],
-            'administrator' => ['dashboard.view', 'announcements.manage', 'patch-notes.manage', 'rules.manage', 'players.view', 'support.manage', 'audit-logs.view'],
+            'administrator' => ['dashboard.view', 'announcements.manage', 'patch-notes.manage', 'rules.manage', 'players.view', 'support.manage', 'finance.manage', 'audit-logs.view'],
             'moderator' => ['dashboard.view', 'players.view', 'support.manage'],
             'support-staff' => ['dashboard.view', 'support.manage'],
-            'finance-staff' => ['dashboard.view', 'finance.manage'],
+            'finance-staff' => ['dashboard.view'],
             'content-manager' => ['dashboard.view', 'announcements.manage', 'patch-notes.manage', 'rules.manage'],
             'player' => [],
         ];

@@ -6,14 +6,27 @@ author 'Prestigious City Reborn'
 description 'Secure, asynchronous website synchronization for ESX and OneSync'
 version '1.0.0'
 
-server_only 'yes'
 lua54 'yes'
+
+ui_page 'html/avatar.html'
+
+files {
+    'html/avatar.html',
+    'html/avatar.js'
+}
+
+shared_script 'shared/avatar_config.lua'
+
+client_scripts {
+    'client/avatar.lua'
+}
 
 server_scripts {
     'config.lua',
     'server/sha256.lua',
     'server/api.lua',
     'server/players.lua',
+    'server/avatar.lua',
     'server/heartbeat.lua',
     'server/main.lua'
 }

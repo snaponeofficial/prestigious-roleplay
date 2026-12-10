@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class FiveMSyncController extends Controller
@@ -81,6 +82,33 @@ class FiveMSyncController extends Controller
         });
 
         return response()->json(['data' => ['accepted' => count($data['events'])]]);
+    }
+
+    public function avatar(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'player_ref' => ['required', 'string', 'max:255'],
+            'character_ref' => ['required', 'string', 'max:255'],
+            'image_data' => ['required', 'string', 'max:1000000'],
+        ]);
+        abort_unless(preg_match('/^data:image\/(png|jpeg);base64,([A-Za-z0-9+\/=]+)$/', $data['image_data'], $matches) === 1, 422, 'Avatar must be a PNG or JPEG data URL.');
+        $binary = base64_decode($matches[2], true);
+        abort_unless($binary !== false && strlen($binary) <= 512000, 422, 'Avatar image is invalid or too large.');
+        $size = @getimagesizefromstring($binary);
+        abort_unless($size && $size[0] >= 1 && $size[1] >= 1 && $size[0] <= 1024 && $size[1] <= 1024, 422, 'Avatar dimensions are invalid.');
+
+        $characterHash = $this->privateHash($data['character_ref']);
+        $character = Character::query()->where('external_ref_hash', $characterHash)->firstOrFail();
+        $extension = $matches[1] === 'jpeg' ? 'jpg' : 'png';
+        $filename = substr($characterHash, 0, 32).'.'.$extension;
+        Storage::disk('public')->put('character-avatars/'.$filename, $binary);
+        $avatarUrl = rtrim((string) config('app.frontend_url'), '/').'/api/public/character-avatars/'.$filename;
+        $character->update(['avatar_url' => $avatarUrl]);
+        if ($character->user_id) {
+            $character->user->playerProfile()->updateOrCreate([], ['avatar_url' => $avatarUrl]);
+        }
+
+        return response()->json(['data' => ['avatar_url' => $avatarUrl]]);
     }
 
     private function processEvent(array $event): void
