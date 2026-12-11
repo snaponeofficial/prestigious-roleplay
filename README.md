@@ -101,6 +101,10 @@ Create two Discord webhooks in the channels that should receive announcements an
 
 Webhook URLs are encrypted with `APP_KEY`, stored only in Laravel, and never returned to the browser. Keep the same `APP_KEY` after saving them or enter the webhook URLs again. Set `FRONTEND_URL` to the public website origin so embed titles and “Continue on the website” links open the exact announcement or patch note. Discord delivery runs through Laravel's queue, so keep the queue worker running; the root `bun run dev` and `bun run start` commands already include it.
 
+## Rules handbook and staff profiles
+
+Synchronize the RP rules from the official Prestigious Roleplay GitBook with `php artisan rules:sync-gitbook` or from **Admin → RP rules**. Imported sections remain editable and publishable in the admin panel. Staff directory entries and their individual `/community/staff/{slug}` profiles are managed under **Admin → Staff profiles**.
+
 ## Donator Discord and private finance
 
 Configure the exclusive donator Discord invite in the Laravel environment:

@@ -143,7 +143,14 @@ class PublicContentController extends Controller
 
     public function staff(): JsonResponse
     {
-        return response()->json(['data' => StaffMember::query()->where('is_public', true)->orderBy('department')->orderBy('sort_order')->get()]);
+        return response()->json(['data' => StaffMember::query()->where('is_public', true)->whereNotNull('slug')->orderBy('department')->orderBy('sort_order')->get(['id', 'display_name', 'slug', 'position', 'department', 'description', 'profile_tagline', 'avatar_url', 'badges', 'specialties'])]);
+    }
+
+    public function staffProfile(StaffMember $staffMember): JsonResponse
+    {
+        abort_unless($staffMember->is_public && $staffMember->slug, 404);
+
+        return response()->json(['data' => $staffMember->only(['id', 'display_name', 'slug', 'position', 'department', 'description', 'profile_tagline', 'avatar_url', 'cover_image_url', 'location', 'staff_since', 'badges', 'specialties', 'social_links'])]);
     }
 
     public function streamers(): JsonResponse

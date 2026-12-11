@@ -5,7 +5,9 @@ use App\Http\Controllers\Api\Admin\AnnouncementController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\FinanceController;
 use App\Http\Controllers\Api\Admin\PatchNoteController;
+use App\Http\Controllers\Api\Admin\RuleController;
 use App\Http\Controllers\Api\Admin\SettingsController;
+use App\Http\Controllers\Api\Admin\StaffController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DiscordOAuthController;
 use App\Http\Controllers\Api\Integration\FiveMSyncController;
@@ -27,6 +29,7 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/patch-notes', [PublicContentController::class, 'patchNotes']);
     Route::get('/rules', [PublicContentController::class, 'rules']);
     Route::get('/staff', [PublicContentController::class, 'staff']);
+    Route::get('/staff/{staffMember:slug}', [PublicContentController::class, 'staffProfile']);
     Route::get('/streamers', [PublicContentController::class, 'streamers']);
     Route::get('/donation-packages', [PublicContentController::class, 'donationPackages']);
     Route::get('/character-avatars/{filename}', [PublicContentController::class, 'characterAvatar'])->where('filename', '[a-f0-9]{32}\.(png|jpg)');
@@ -55,6 +58,17 @@ Route::prefix('v1')->group(function (): void {
                 Route::put('/', [SettingsController::class, 'update']);
                 Route::post('/discord/test', [SettingsController::class, 'test'])->middleware('throttle:5,1');
             });
+            Route::middleware('permission:rules.manage')->prefix('rules')->group(function (): void {
+                Route::get('/', [RuleController::class, 'index']);
+                Route::post('/sync-gitbook', [RuleController::class, 'sync'])->middleware('throttle:2,1');
+                Route::post('/categories', [RuleController::class, 'storeCategory']);
+                Route::put('/categories/{ruleCategory}', [RuleController::class, 'updateCategory']);
+                Route::delete('/categories/{ruleCategory}', [RuleController::class, 'destroyCategory']);
+                Route::post('/items', [RuleController::class, 'storeRule']);
+                Route::put('/items/{rule}', [RuleController::class, 'updateRule']);
+                Route::delete('/items/{rule}', [RuleController::class, 'destroyRule']);
+            });
+            Route::apiResource('staff', StaffController::class)->except('show')->middleware('permission:staff.manage');
             Route::middleware(['permission:finance.manage', 'finance.admin'])->prefix('finance')->group(function (): void {
                 Route::get('/', [FinanceController::class, 'index']);
                 Route::post('/packages', [FinanceController::class, 'storePackage']);
