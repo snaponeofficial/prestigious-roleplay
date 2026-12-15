@@ -4,7 +4,7 @@ Official web and community platform for the Prestigious City Reborn Filipino Fiv
 
 ## Current status
 
-Phases 1–5 foundations are implemented. The repository contains the responsive Next.js public website, Laravel 13 REST API, Sanctum authentication, granular permissions, content management, audit logs, an authenticated admin dashboard, live server statistics, a privacy-aware player directory, Discord OAuth, verified character linking, private support tickets, public staff and streamer directories, the signed `pr_websync` FiveM resource, a support catalog linked to the exclusive donator Discord, and private owner finance records.
+Phases 1–5 foundations are implemented. The repository contains the responsive Next.js public website, Laravel 13 REST API, Sanctum authentication, granular permissions, content management, audit logs, an authenticated admin dashboard, live server statistics, privacy-controlled player profiles, Discord OAuth, verified character linking, private support tickets, applications, events, organization profiles, community surveys, public staff and streamer directories, the signed `pr_websync` FiveM resource, a support catalog linked to the exclusive donator Discord, and private owner finance records.
 
 No live player, payment, or server values are simulated. Those surfaces remain clearly marked until their respective integrations are connected.
 
@@ -74,7 +74,13 @@ bun run build
 
 See [`integrations/pr_websync/README.md`](integrations/pr_websync/README.md) for installation and server convars. The integration uses timestamped HMAC-SHA256 signatures, one-time nonces, batching, and exponential retry. Raw player identifiers are never stored by the website database.
 
-The public `/leaderboards` route ranks opted-in characters by synchronized cash-plus-bank wealth, configured wanted points, and verified playtime. Categories and result limits can be controlled with the `LEADERBOARD_*` API environment values.
+The public `/leaderboards` route ranks opted-in characters by synchronized cash-plus-bank wealth, configured wanted points, verified playtime, and standalone combat kills. Categories and result limits can be controlled with the `LEADERBOARD_*` API environment values.
+
+## Player and community systems
+
+Players can manage public-profile visibility from `/account`, review recent sessions and notifications, and keep financial, vehicle, property, and session details private. Public profiles expose only approved gameplay information.
+
+The `/community` hub includes whitelist/staff/gang/business/police/EMS applications, an event calendar, public department/gang/business profiles, and authenticated community voting. Authorized staff manage every module under **Admin → Community systems**; application status changes automatically create player notifications.
 
 ## Discord and player accounts
 

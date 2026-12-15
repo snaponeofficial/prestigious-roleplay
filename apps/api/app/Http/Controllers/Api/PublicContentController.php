@@ -118,6 +118,9 @@ class PublicContentController extends Controller
         if (config('leaderboards.most_active_enabled')) {
             $categories['most_active'] = $this->leaderboard('playtime_seconds', $limit);
         }
+        if (config('leaderboards.kills_enabled')) {
+            $categories['top_killers'] = $this->leaderboard('kills', $limit);
+        }
 
         return response()->json([
             'data' => $categories,

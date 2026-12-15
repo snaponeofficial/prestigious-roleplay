@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Character;
+use App\Models\PlayerNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -16,6 +17,7 @@ class AccountController extends Controller
             'linkedAccounts' => fn ($query) => $query->where('provider', 'discord'),
             'characters' => fn ($query) => $query
                 ->withExists(['sessions as is_online' => fn ($session) => $session->active()])
+                ->with(['sessions' => fn ($session) => $session->latest('connected_at')->limit(10)])
                 ->orderByDesc('is_online')
                 ->latest('last_active_at'),
         ]);
@@ -50,6 +52,12 @@ class AccountController extends Controller
                 'first_seen_at' => $character->first_seen_at,
                 'last_active_at' => $character->last_active_at,
                 'profile_synced_at' => $character->profile_synced_at,
+                'recent_sessions' => $character->sessions->map(fn ($session) => [
+                    'connected_at' => $session->connected_at,
+                    'disconnected_at' => $session->disconnected_at,
+                    'duration_seconds' => $session->duration_seconds,
+                    'is_active' => $session->disconnected_at === null && $session->updated_at->gte(now()->subMinutes(max(1, (int) config('integrations.fivem.online_grace_minutes', 10)))),
+                ]),
                 'ranks' => [
                     'playtime' => $this->rankFor($character, 'playtime_seconds'),
                     'kills' => $this->rankFor($character, 'kills'),
@@ -60,7 +68,25 @@ class AccountController extends Controller
                 'open' => $user->supportTickets()->whereNotIn('status', ['resolved', 'closed'])->count(),
                 'total' => $user->supportTickets()->count(),
             ],
+            'notifications' => PlayerNotification::query()->where('user_id', $user->id)->latest()->limit(20)->get(),
+            'unread_notifications' => PlayerNotification::query()->where('user_id', $user->id)->whereNull('read_at')->count(),
         ]]);
+    }
+
+    public function updatePrivacy(Request $request, Character $character): JsonResponse
+    {
+        abort_unless($character->user_id === $request->user()->id, 404);
+        $data = $request->validate(['is_public' => ['required', 'boolean']]);
+        $character->update($data);
+
+        return response()->json(['data' => ['id' => $character->id, 'is_public' => $character->is_public]]);
+    }
+
+    public function readNotifications(Request $request): JsonResponse
+    {
+        PlayerNotification::query()->where('user_id', $request->user()->id)->whereNull('read_at')->update(['read_at' => now()]);
+
+        return response()->json(['message' => 'Notifications marked as read.']);
     }
 
     private function rankFor(Character $character, string $metric): ?array

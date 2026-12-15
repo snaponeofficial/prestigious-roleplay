@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\Admin\AnnouncementController;
+use App\Http\Controllers\Api\Admin\CommunityController as AdminCommunityController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\FinanceController;
 use App\Http\Controllers\Api\Admin\PatchNoteController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\Api\Admin\RuleController;
 use App\Http\Controllers\Api\Admin\SettingsController;
 use App\Http\Controllers\Api\Admin\StaffController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CommunityController;
 use App\Http\Controllers\Api\DiscordOAuthController;
 use App\Http\Controllers\Api\Integration\FiveMSyncController;
 use App\Http\Controllers\Api\PublicContentController;
@@ -32,12 +34,22 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/staff/{staffMember:slug}', [PublicContentController::class, 'staffProfile']);
     Route::get('/streamers', [PublicContentController::class, 'streamers']);
     Route::get('/donation-packages', [PublicContentController::class, 'donationPackages']);
+    Route::get('/community', [CommunityController::class, 'overview']);
+    Route::get('/community/events', [CommunityController::class, 'events']);
+    Route::get('/community/organizations', [CommunityController::class, 'organizations']);
+    Route::get('/community/organizations/{organization:slug}', [CommunityController::class, 'organization']);
+    Route::get('/community/surveys', [CommunityController::class, 'surveys']);
     Route::get('/character-avatars/{filename}', [PublicContentController::class, 'characterAvatar'])->where('filename', '[a-f0-9]{32}\.(png|jpg)');
 
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::get('/account', [AccountController::class, 'show']);
+        Route::patch('/account/characters/{character}/privacy', [AccountController::class, 'updatePrivacy']);
+        Route::post('/account/notifications/read', [AccountController::class, 'readNotifications']);
+        Route::get('/community/applications', [CommunityController::class, 'applications']);
+        Route::post('/community/applications', [CommunityController::class, 'apply'])->middleware('throttle:5,1');
+        Route::post('/community/surveys/{survey}/vote', [CommunityController::class, 'vote'])->middleware('throttle:20,1');
         Route::get('/support-tickets', [SupportTicketController::class, 'index']);
         Route::post('/support-tickets', [SupportTicketController::class, 'store'])->middleware('throttle:10,1');
         Route::get('/support-tickets/{ticket}', [SupportTicketController::class, 'show']);
@@ -69,6 +81,19 @@ Route::prefix('v1')->group(function (): void {
                 Route::delete('/items/{rule}', [RuleController::class, 'destroyRule']);
             });
             Route::apiResource('staff', StaffController::class)->except('show')->middleware('permission:staff.manage');
+            Route::middleware('permission:community.manage')->prefix('community')->group(function (): void {
+                Route::get('/', [AdminCommunityController::class, 'index']);
+                Route::patch('/applications/{application}', [AdminCommunityController::class, 'reviewApplication']);
+                Route::post('/events', [AdminCommunityController::class, 'storeEvent']);
+                Route::put('/events/{event}', [AdminCommunityController::class, 'updateEvent']);
+                Route::delete('/events/{event}', [AdminCommunityController::class, 'destroyEvent']);
+                Route::post('/organizations', [AdminCommunityController::class, 'storeOrganization']);
+                Route::put('/organizations/{organization}', [AdminCommunityController::class, 'updateOrganization']);
+                Route::delete('/organizations/{organization}', [AdminCommunityController::class, 'destroyOrganization']);
+                Route::post('/surveys', [AdminCommunityController::class, 'storeSurvey']);
+                Route::put('/surveys/{survey}', [AdminCommunityController::class, 'updateSurvey']);
+                Route::delete('/surveys/{survey}', [AdminCommunityController::class, 'destroySurvey']);
+            });
             Route::middleware(['permission:finance.manage', 'finance.admin'])->prefix('finance')->group(function (): void {
                 Route::get('/', [FinanceController::class, 'index']);
                 Route::post('/packages', [FinanceController::class, 'storePackage']);

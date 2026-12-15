@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Clock3, Crown, LoaderCircle, Medal, ShieldCheck, Skull, Trophy, UserRound, type LucideIcon } from "lucide-react";
+import { Clock3, Crown, LoaderCircle, Medal, ShieldCheck, Skull, Swords, Trophy, UserRound, type LucideIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { SiteFooter } from "@/components/site-footer";
@@ -16,7 +16,7 @@ type Entry = {
   synchronized_at: string | null;
 };
 type Leaderboards = {
-  data: { richest?: Entry[]; most_wanted?: Entry[]; most_active?: Entry[] };
+  data: { richest?: Entry[]; most_wanted?: Entry[]; most_active?: Entry[]; top_killers?: Entry[] };
   meta: { last_synchronized_at: string | null; privacy: string };
 };
 
@@ -24,6 +24,7 @@ const categories: Array<{ key: keyof Leaderboards["data"]; title: string; descri
   { key: "richest", title: "Richest Citizens", description: "Cash and bank balance reported by the city server.", icon: Crown, accent: "text-amber-300", format: (value) => `₱${value.toLocaleString("en-PH")}` },
   { key: "most_wanted", title: "Most Wanted", description: "Public wanted points from the configured justice system.", icon: Skull, accent: "text-red-300", format: (value) => `${value.toLocaleString("en-PH")} pts` },
   { key: "most_active", title: "Most Active", description: "Verified character playtime accumulated in the city.", icon: Clock3, accent: "text-pink-300", format: (value) => `${Math.floor(value / 3600).toLocaleString("en-PH")}h` },
+  { key: "top_killers", title: "Top Killers", description: "Verified player-versus-player eliminations recorded by the standalone combat tracker.", icon: Swords, accent: "text-fuchsia-300", format: (value) => `${value.toLocaleString("en-PH")} kills` },
 ];
 
 async function loadLeaderboards(): Promise<Leaderboards> {
@@ -42,7 +43,7 @@ export default function LeaderboardsPage() {
     </div></section>
     <section className="section shell">
       {query.isPending ? <div className="grid min-h-96 place-items-center"><LoaderCircle className="animate-spin text-pink-400" size={28} /></div> : query.isError ? <div className="empty-panel"><p className="text-red-400">The city rankings are currently unavailable.</p></div> : <>
-        <div className="grid gap-6 xl:grid-cols-3">{categories.filter((category) => query.data.data[category.key] !== undefined).map((category) => <LeaderboardCard key={category.key} title={category.title} description={category.description} icon={category.icon} accent={category.accent} format={category.format} entries={query.data.data[category.key] ?? []} />)}</div>
+        <div className="grid gap-6 xl:grid-cols-2 2xl:grid-cols-4">{categories.filter((category) => query.data.data[category.key] !== undefined).map((category) => <LeaderboardCard key={category.key} title={category.title} description={category.description} icon={category.icon} accent={category.accent} format={category.format} entries={query.data.data[category.key] ?? []} />)}</div>
         <div className="mt-8 flex flex-col items-start justify-between gap-3 rounded-xl border border-white/10 bg-[#111019] p-5 text-sm text-zinc-500 sm:flex-row sm:items-center"><p className="flex items-center gap-2"><ShieldCheck size={17} className="text-pink-400" />{query.data.meta.privacy}</p><p>{query.data.meta.last_synchronized_at ? `Last server sync ${new Date(query.data.meta.last_synchronized_at).toLocaleString("en-PH", { timeZone: "Asia/Manila" })}` : "Waiting for the first leaderboard sync"}</p></div>
       </>}
     </section>
