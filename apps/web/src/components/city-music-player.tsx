@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 const TRACK_URL = "/audio/prestlegacy.mp3";
-const DEFAULT_VOLUME = 0.28;
+const DEFAULT_VOLUME = 0.5;
+const VOLUME_STORAGE_KEY = "pcr-music-volume-v2";
 
 export function CityMusicPlayer() {
   const pathname = usePathname();
@@ -21,7 +22,8 @@ export function CityMusicPlayer() {
     const audio = audioRef.current;
     if (!audio) return;
 
-    const savedVolume = Number(window.localStorage.getItem("pcr-music-volume"));
+    const savedValue = window.localStorage.getItem(VOLUME_STORAGE_KEY);
+    const savedVolume = savedValue === null ? Number.NaN : Number(savedValue);
     const nextVolume = Number.isFinite(savedVolume) && savedVolume >= 0 && savedVolume <= 1 ? savedVolume : DEFAULT_VOLUME;
     setVolume(nextVolume);
     audio.volume = nextVolume;
@@ -52,7 +54,7 @@ export function CityMusicPlayer() {
     setPlaying(false);
   }, [pathname]);
 
-  if (pathname.startsWith("/admin")) return <audio ref={audioRef} src={TRACK_URL} loop preload="metadata"/>;
+  if (pathname.startsWith("/admin")) return <audio ref={audioRef} src={TRACK_URL} loop preload="auto"/>;
 
   function togglePlayback() {
     const audio = audioRef.current;
@@ -73,7 +75,7 @@ export function CityMusicPlayer() {
     audio.muted = false;
     setVolume(nextVolume);
     setMuted(false);
-    window.localStorage.setItem("pcr-music-volume", String(nextVolume));
+    window.localStorage.setItem(VOLUME_STORAGE_KEY, String(nextVolume));
   }
 
   function toggleMute() {
@@ -94,8 +96,9 @@ export function CityMusicPlayer() {
     <audio
       ref={audioRef}
       src={TRACK_URL}
+      autoPlay
       loop
-      preload="metadata"
+      preload="auto"
       onPlay={() => setPlaying(true)}
       onPause={() => setPlaying(false)}
       onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
