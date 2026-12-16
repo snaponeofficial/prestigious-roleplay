@@ -1,0 +1,1 @@
+import{NextRequest}from"next/server";import{forwardAdmin}from"@/lib/admin-api";type C={params:Promise<{id:string;action:string}>};export async function POST(r:NextRequest,{params}:C){const{id,action}=await params;return forwardAdmin(r,`leaderboard-seasons/${id}/${action}`,"POST")}

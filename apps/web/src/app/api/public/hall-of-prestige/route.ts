@@ -1,0 +1,1 @@
+import{NextResponse}from"next/server";const api=process.env.API_URL??process.env.NEXT_PUBLIC_API_URL??"http://127.0.0.1:8000/api";export async function GET(){try{const r=await fetch(`${api}/v1/hall-of-prestige`,{cache:"no-store",headers:{Accept:"application/json"}});return NextResponse.json(await r.json(),{status:r.status})}catch{return NextResponse.json({data:[]},{status:503})}}

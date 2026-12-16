@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Admin\AnnouncementController;
 use App\Http\Controllers\Api\Admin\CommunityController as AdminCommunityController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\FinanceController;
+use App\Http\Controllers\Api\Admin\LeaderboardSeasonController;
 use App\Http\Controllers\Api\Admin\PatchNoteController;
 use App\Http\Controllers\Api\Admin\RuleController;
 use App\Http\Controllers\Api\Admin\SettingsController;
@@ -28,6 +29,8 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/players', [PublicContentController::class, 'players'])->middleware('throttle:60,1');
     Route::get('/players/{character}', [PublicContentController::class, 'playerProfile'])->whereNumber('character')->middleware('throttle:60,1');
     Route::get('/leaderboards', [PublicContentController::class, 'leaderboards'])->middleware('throttle:60,1');
+    Route::get('/leaderboard-seasons', [PublicContentController::class, 'leaderboardSeasons'])->middleware('throttle:60,1');
+    Route::get('/hall-of-prestige', [PublicContentController::class, 'hallOfPrestige'])->middleware('throttle:60,1');
     Route::get('/announcements', [PublicContentController::class, 'announcements']);
     Route::get('/announcements/{announcement:slug}', [PublicContentController::class, 'announcement']);
     Route::get('/patch-notes', [PublicContentController::class, 'patchNotes']);
@@ -85,6 +88,12 @@ Route::prefix('v1')->group(function (): void {
             });
             Route::apiResource('staff', StaffController::class)->except('show')->middleware('permission:staff.manage');
             Route::apiResource('users', AdminUserController::class)->only(['index', 'store', 'update', 'destroy'])->middleware('permission:users.manage');
+            Route::middleware('permission:users.manage')->prefix('leaderboard-seasons')->group(function (): void {
+                Route::get('/', [LeaderboardSeasonController::class, 'index']);
+                Route::post('/', [LeaderboardSeasonController::class, 'store']);
+                Route::post('/{season}/activate', [LeaderboardSeasonController::class, 'activate']);
+                Route::post('/{season}/finalize', [LeaderboardSeasonController::class, 'finalize']);
+            });
             Route::middleware('permission:community.manage')->prefix('community')->group(function (): void {
                 Route::get('/', [AdminCommunityController::class, 'index']);
                 Route::patch('/applications/{application}', [AdminCommunityController::class, 'reviewApplication']);

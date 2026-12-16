@@ -1,0 +1,1 @@
+import{NextRequest}from"next/server";import{forwardAdmin}from"@/lib/admin-api";export function GET(r:NextRequest){return forwardAdmin(r,"leaderboard-seasons","GET")}export function POST(r:NextRequest){return forwardAdmin(r,"leaderboard-seasons","POST")}

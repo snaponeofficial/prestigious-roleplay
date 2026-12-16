@@ -6,12 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Announcement;
 use App\Models\Character;
 use App\Models\DonationPackage;
+use App\Models\LeaderboardSeason;
 use App\Models\PatchNote;
 use App\Models\RuleCategory;
 use App\Models\ServerStatistic;
 use App\Models\ServerStatus;
 use App\Models\StaffMember;
 use App\Models\Streamer;
+use App\Services\LeaderboardSeasonService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -112,9 +114,14 @@ class PublicContentController extends Controller
         ]]);
     }
 
-    public function leaderboards(): JsonResponse
+    public function leaderboards(Request $request, LeaderboardSeasonService $seasons): JsonResponse
     {
         $limit = max(3, min(50, (int) config('leaderboards.limit', 10)));
+        if ($slug = $request->string('season')->trim()->value()) {
+            $season = LeaderboardSeason::query()->where('slug', $slug)->whereIn('status', ['active', 'finalized', 'archived'])->firstOrFail();
+
+            return response()->json(['data' => $seasons->categories($season, $limit), 'meta' => ['limit' => $limit, 'season' => $season, 'last_synchronized_at' => Character::query()->where('is_public', true)->max('leaderboard_synced_at'), 'privacy' => 'Only characters approved for public visibility are ranked.']]);
+        }
         $categories = [];
 
         if (config('leaderboards.richest_enabled')) {
@@ -138,6 +145,16 @@ class PublicContentController extends Controller
                 'privacy' => 'Only characters approved for public visibility are ranked.',
             ],
         ]);
+    }
+
+    public function leaderboardSeasons(): JsonResponse
+    {
+        return response()->json(['data' => LeaderboardSeason::query()->whereIn('status', ['active', 'finalized', 'archived'])->latest('starts_at')->get()]);
+    }
+
+    public function hallOfPrestige(): JsonResponse
+    {
+        return response()->json(['data' => LeaderboardSeason::query()->whereIn('status', ['finalized', 'archived'])->with(['entries' => fn ($query) => $query->where('rank', '<=', 3)->with('character:id,first_name,last_name,avatar_url,is_public')])->latest('finalized_at')->get()]);
     }
 
     public function patchNotes(): JsonResponse
