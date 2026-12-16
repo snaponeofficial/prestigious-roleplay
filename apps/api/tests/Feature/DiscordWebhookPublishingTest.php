@@ -75,8 +75,8 @@ class DiscordWebhookPublishingTest extends TestCase
         (new PublishDiscordContent('announcement', $announcement->id))->handle($publisher);
         (new PublishDiscordContent('patch_notes', $patch->id))->handle($publisher);
 
-        Http::assertSent(fn (Request $request) => str_contains($request->url(), '/123456789012345678/announcement_secret') && $request['embeds'][0]['url'] === "https://prestigiousrp.example/announcements#announcement-{$announcement->id}" && str_contains($request['embeds'][0]['fields'][2]['value'], "#announcement-{$announcement->id}"));
-        Http::assertSent(fn (Request $request) => str_contains($request->url(), '/987654321098765432/patch_secret') && $request['embeds'][0]['url'] === "https://prestigiousrp.example/patch-notes#patch-{$patch->id}" && str_contains($request['embeds'][0]['fields'][3]['value'], "#patch-{$patch->id}"));
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), '/123456789012345678/announcement_secret') && $request['embeds'][0]['url'] === "https://prestigiousrp.example/announcements/{$announcement->slug}" && str_contains($request['embeds'][0]['fields'][2]['value'], "/announcements/{$announcement->slug}"));
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), '/987654321098765432/patch_secret') && $request['embeds'][0]['url'] === "https://prestigiousrp.example/patch-notes/{$patch->slug}" && str_contains($request['embeds'][0]['fields'][3]['value'], "/patch-notes/{$patch->slug}"));
         $this->assertNotNull($announcement->fresh()->discord_published_at);
         $this->assertNotNull($patch->fresh()->discord_published_at);
     }

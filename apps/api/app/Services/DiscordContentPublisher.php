@@ -20,7 +20,7 @@ class DiscordContentPublisher
         $url = $this->webhook('announcement', $config);
         $category = str($announcement->category)->replace('_', ' ')->title()->toString();
         $description = $this->description($announcement->excerpt, $announcement->content);
-        $websiteUrl = rtrim((string) config('app.frontend_url'), '/').'/announcements#announcement-'.$announcement->id;
+        $websiteUrl = rtrim((string) config('app.frontend_url'), '/').'/announcements/'.$announcement->slug;
 
         $response = $this->send($url, $this->payload($config, [
             'author' => $this->author('Official Announcement', $config),
@@ -46,7 +46,7 @@ class DiscordContentPublisher
         $config = $this->settings->get();
         $url = $this->webhook('patch_notes', $config);
         $description = $this->description($patchNote->summary, $patchNote->content);
-        $websiteUrl = rtrim((string) config('app.frontend_url'), '/').'/patch-notes#patch-'.$patchNote->id;
+        $websiteUrl = rtrim((string) config('app.frontend_url'), '/').'/patch-notes/'.$patchNote->slug;
 
         $response = $this->send($url, $this->payload($config, [
             'author' => $this->author('Development Update', $config),

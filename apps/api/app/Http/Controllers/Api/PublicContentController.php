@@ -39,6 +39,14 @@ class PublicContentController extends Controller
         return response()->json($items);
     }
 
+    public function announcement(Announcement $announcement): JsonResponse
+    {
+        abort_unless($announcement->status === 'published' && $announcement->published_at && $announcement->published_at->lte(now()) && (! $announcement->expires_at || $announcement->expires_at->gt(now())), 404);
+        $announcement->load('author:id,name');
+
+        return response()->json(['data' => $announcement]);
+    }
+
     public function serverStatistics(Request $request): JsonResponse
     {
         $range = $request->validate(['range' => ['nullable', 'in:24h,7d,30d,90d']])['range'] ?? '24h';
@@ -135,6 +143,14 @@ class PublicContentController extends Controller
     public function patchNotes(): JsonResponse
     {
         return response()->json(PatchNote::query()->whereNotNull('published_at')->where('published_at', '<=', now())->latest('published_at')->paginate(12));
+    }
+
+    public function patchNote(PatchNote $patchNote): JsonResponse
+    {
+        abort_unless($patchNote->published_at && $patchNote->published_at->lte(now()), 404);
+        $patchNote->load('author:id,name');
+
+        return response()->json(['data' => $patchNote]);
     }
 
     public function rules(): JsonResponse

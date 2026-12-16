@@ -28,7 +28,9 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/players/{character}', [PublicContentController::class, 'playerProfile'])->whereNumber('character')->middleware('throttle:60,1');
     Route::get('/leaderboards', [PublicContentController::class, 'leaderboards'])->middleware('throttle:60,1');
     Route::get('/announcements', [PublicContentController::class, 'announcements']);
+    Route::get('/announcements/{announcement:slug}', [PublicContentController::class, 'announcement']);
     Route::get('/patch-notes', [PublicContentController::class, 'patchNotes']);
+    Route::get('/patch-notes/{patchNote:slug}', [PublicContentController::class, 'patchNote']);
     Route::get('/rules', [PublicContentController::class, 'rules']);
     Route::get('/staff', [PublicContentController::class, 'staff']);
     Route::get('/staff/{staffMember:slug}', [PublicContentController::class, 'staffProfile']);
