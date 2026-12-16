@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\Admin\PatchNoteController;
 use App\Http\Controllers\Api\Admin\RuleController;
 use App\Http\Controllers\Api\Admin\SettingsController;
 use App\Http\Controllers\Api\Admin\StaffController;
+use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CommunityController;
 use App\Http\Controllers\Api\DiscordOAuthController;
@@ -83,6 +84,7 @@ Route::prefix('v1')->group(function (): void {
                 Route::delete('/items/{rule}', [RuleController::class, 'destroyRule']);
             });
             Route::apiResource('staff', StaffController::class)->except('show')->middleware('permission:staff.manage');
+            Route::apiResource('users', AdminUserController::class)->only(['index', 'store', 'update', 'destroy'])->middleware('permission:users.manage');
             Route::middleware('permission:community.manage')->prefix('community')->group(function (): void {
                 Route::get('/', [AdminCommunityController::class, 'index']);
                 Route::patch('/applications/{application}', [AdminCommunityController::class, 'reviewApplication']);

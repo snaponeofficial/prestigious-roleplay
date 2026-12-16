@@ -12,7 +12,7 @@ use function Laravel\Prompts\text;
 
 class CreateAdministrator extends Command
 {
-    protected $signature = 'app:create-admin {--email= : Administrator email address}';
+    protected $signature = 'app:create-admin {--email=admin@mail.com : Administrator email address}';
 
     protected $description = 'Create or promote a user to Super Administrator';
 

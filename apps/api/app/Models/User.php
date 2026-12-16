@@ -36,6 +36,11 @@ class User extends Authenticatable
         return $this->hasOne(PlayerProfile::class);
     }
 
+    public function staffMember(): HasOne
+    {
+        return $this->hasOne(StaffMember::class);
+    }
+
     public function characters(): HasMany
     {
         return $this->hasMany(Character::class);
