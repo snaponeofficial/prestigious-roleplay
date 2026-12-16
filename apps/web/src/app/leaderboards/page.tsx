@@ -1,61 +1,47 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Clock3, Crown, LoaderCircle, Medal, ShieldCheck, Skull, Swords, Trophy, UserRound, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, Clock3, Crown, LoaderCircle, Medal, RefreshCw, ShieldCheck, Skull, Swords, Trophy, UserRound, WalletCards, type LucideIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 
-type Entry = {
-  rank: number;
-  character_id: number;
-  character_name: string;
-  avatar_url: string | null;
-  value: number;
-  synchronized_at: string | null;
-};
-type Leaderboards = {
-  data: { richest?: Entry[]; most_wanted?: Entry[]; most_active?: Entry[]; top_killers?: Entry[] };
-  meta: { last_synchronized_at: string | null; privacy: string };
-};
+type Entry={rank:number;character_id:number;character_name:string;avatar_url:string|null;value:number;synchronized_at:string|null};
+type CategoryKey="richest"|"most_wanted"|"most_active"|"top_killers";
+type Leaderboards={data:Partial<Record<CategoryKey,Entry[]>>;meta:{last_synchronized_at:string|null;privacy:string}};
+type Category={key:CategoryKey;title:string;shortTitle:string;description:string;icon:LucideIcon;text:string;soft:string;border:string;glow:string;format:(value:number)=>string};
 
-const categories: Array<{ key: keyof Leaderboards["data"]; title: string; description: string; icon: LucideIcon; accent: string; format: (value: number) => string }> = [
-  { key: "richest", title: "Richest Citizens", description: "Cash and bank balance reported by the city server.", icon: Crown, accent: "text-amber-300", format: (value) => `₱${value.toLocaleString("en-PH")}` },
-  { key: "most_wanted", title: "Most Wanted", description: "Public wanted points from the configured justice system.", icon: Skull, accent: "text-red-300", format: (value) => `${value.toLocaleString("en-PH")} pts` },
-  { key: "most_active", title: "Most Active", description: "Verified character playtime accumulated in the city.", icon: Clock3, accent: "text-pink-300", format: (value) => `${Math.floor(value / 3600).toLocaleString("en-PH")}h` },
-  { key: "top_killers", title: "Top Killers", description: "Verified player-versus-player eliminations recorded by the standalone combat tracker.", icon: Swords, accent: "text-fuchsia-300", format: (value) => `${value.toLocaleString("en-PH")} kills` },
+const categories:Category[]=[
+  {key:"richest",title:"Richest Citizens",shortTitle:"Wealth",description:"The citizens with the highest verified cash and bank balance across Prestigious City.",icon:WalletCards,text:"text-amber-300",soft:"bg-amber-400/10",border:"border-amber-400/25",glow:"from-amber-400/15",format:value=>`₱${value.toLocaleString("en-PH")}`},
+  {key:"most_wanted",title:"Most Wanted",shortTitle:"Wanted",description:"Public wanted points reported by the city justice and criminal activity systems.",icon:Skull,text:"text-red-300",soft:"bg-red-400/10",border:"border-red-400/25",glow:"from-red-400/15",format:value=>`${value.toLocaleString("en-PH")} points`},
+  {key:"most_active",title:"Most Active Citizens",shortTitle:"Playtime",description:"The citizens who have spent the most verified time building their story in the city.",icon:Clock3,text:"text-pink-300",soft:"bg-pink-400/10",border:"border-pink-400/25",glow:"from-pink-400/15",format:value=>`${Math.floor(value/3600).toLocaleString("en-PH")} hours`},
+  {key:"top_killers",title:"Top Combatants",shortTitle:"Eliminations",description:"Verified player-versus-player eliminations recorded by the standalone combat tracker.",icon:Swords,text:"text-fuchsia-300",soft:"bg-fuchsia-400/10",border:"border-fuchsia-400/25",glow:"from-fuchsia-400/15",format:value=>`${value.toLocaleString("en-PH")} kills`},
 ];
 
-async function loadLeaderboards(): Promise<Leaderboards> {
-  const response = await fetch("/api/public/leaderboards", { cache: "no-store" });
-  if (!response.ok) throw new Error("unavailable");
-  return response.json();
-}
+async function loadLeaderboards():Promise<Leaderboards>{const response=await fetch("/api/public/leaderboards",{cache:"no-store"});if(!response.ok)throw new Error("unavailable");return response.json()}
 
-export default function LeaderboardsPage() {
-  const query = useQuery({ queryKey: ["leaderboards"], queryFn: loadLeaderboards, refetchInterval: 60000 });
-  return <main>
-    <SiteHeader />
-    <section className="page-hero"><div className="shell">
-      <p className="section-kicker">City rankings</p>
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-6"><div><h1 className="font-display text-5xl font-semibold tracking-tight sm:text-6xl">Leaderboards</h1><p className="mt-5 max-w-2xl text-lg leading-8 text-zinc-400">See the citizens making their mark across Prestigious City. Rankings use verified server data and include only public profiles.</p></div><div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[.03] px-5 py-4 text-sm text-zinc-400"><Trophy className="text-amber-300" size={22} /><div><p className="font-semibold text-zinc-200">Server verified</p><p className="mt-1 text-xs text-zinc-600">Refreshes every minute</p></div></div></div>
-    </div></section>
-    <section className="section shell">
-      {query.isPending ? <div className="grid min-h-96 place-items-center"><LoaderCircle className="animate-spin text-pink-400" size={28} /></div> : query.isError ? <div className="empty-panel"><p className="text-red-400">The city rankings are currently unavailable.</p></div> : <>
-        <div className="grid gap-6 xl:grid-cols-2 2xl:grid-cols-4">{categories.filter((category) => query.data.data[category.key] !== undefined).map((category) => <LeaderboardCard key={category.key} title={category.title} description={category.description} icon={category.icon} accent={category.accent} format={category.format} entries={query.data.data[category.key] ?? []} />)}</div>
-        <div className="mt-8 flex flex-col items-start justify-between gap-3 rounded-xl border border-white/10 bg-[#111019] p-5 text-sm text-zinc-500 sm:flex-row sm:items-center"><p className="flex items-center gap-2"><ShieldCheck size={17} className="text-pink-400" />{query.data.meta.privacy}</p><p>{query.data.meta.last_synchronized_at ? `Last server sync ${new Date(query.data.meta.last_synchronized_at).toLocaleString("en-PH", { timeZone: "Asia/Manila" })}` : "Waiting for the first leaderboard sync"}</p></div>
+export default function LeaderboardsPage(){
+  const query=useQuery({queryKey:["leaderboards"],queryFn:loadLeaderboards,refetchInterval:60_000});
+  const[selected,setSelected]=useState<CategoryKey>("richest");
+  const available=categories.filter(category=>query.data?.data[category.key]!==undefined);
+  const category=available.find(item=>item.key===selected)??available[0]??categories[0];
+  const entries=query.data?.data[category.key]??[];
+  const Icon=category.icon;
+  return <main className="overflow-hidden"><SiteHeader/>
+    <section className="relative overflow-hidden border-b border-white/[.08] pb-16 pt-36 sm:pb-20 sm:pt-40"><div className="absolute inset-0 bg-[radial-gradient(circle_at_72%_20%,rgba(236,72,153,.18),transparent_30%),radial-gradient(circle_at_25%_80%,rgba(147,51,234,.12),transparent_32%)]"/><div className="absolute -right-24 top-20 size-96 rounded-full border border-pink-400/[.07]"/><div className="shell relative"><div className="grid items-end gap-10 lg:grid-cols-[1fr_auto]"><div><div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.24em] text-pink-400"><Trophy size={15}/>Hall of prestige</div><h1 className="mt-5 font-display text-5xl font-semibold tracking-[-.04em] sm:text-7xl">City leaderboards</h1><p className="mt-6 max-w-2xl text-lg leading-8 text-zinc-400">Celebrate the citizens shaping Prestigious City. Every ranking is built from verified server data and privacy-approved profiles.</p></div><div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 shadow-2xl"><HeroStat label="Ranking categories" value={available.length||4}/><HeroStat label="Update interval" value="60s"/></div></div></div></section>
+    <section className="shell py-10 sm:py-14">
+      {query.isPending?<div className="grid min-h-[34rem] place-items-center"><div className="text-center"><LoaderCircle className="mx-auto animate-spin text-pink-400" size={30}/><p className="mt-4 text-sm text-zinc-600">Loading verified city rankings…</p></div></div>:query.isError?<div className="empty-panel"><p className="text-red-300">The city rankings are currently unavailable.</p></div>:<>
+        <div className="flex gap-2 overflow-x-auto rounded-2xl border border-white/10 bg-[#111019]/80 p-2 shadow-xl shadow-black/10">{available.map(item=>{const ItemIcon=item.icon;const active=item.key===category.key;return <button key={item.key} onClick={()=>setSelected(item.key)} className={`flex min-w-fit flex-1 items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-bold transition ${active?`${item.border} ${item.soft} ${item.text}`:"border-transparent text-zinc-500 hover:bg-white/[.04] hover:text-zinc-200"}`}><ItemIcon size={17}/>{item.shortTitle}</button>})}</div>
+        <div className={`relative mt-7 overflow-hidden rounded-[1.6rem] border border-white/10 bg-[linear-gradient(145deg,#17131f,#0d0c12)] shadow-[0_30px_90px_rgba(0,0,0,.3)]`}><div className={`pointer-events-none absolute inset-x-0 top-0 h-80 bg-gradient-to-b ${category.glow} to-transparent opacity-60`}/><header className="relative flex flex-col gap-5 border-b border-white/[.08] p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8"><div className="flex items-start gap-4"><span className={`grid size-13 shrink-0 place-items-center rounded-2xl border ${category.border} ${category.soft} ${category.text}`}><Icon size={24}/></span><div><p className={`text-xs font-bold uppercase tracking-[.2em] ${category.text}`}>Verified ranking</p><h2 className="mt-2 font-display text-3xl font-semibold">{category.title}</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-500">{category.description}</p></div></div><div className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-xs text-zinc-500"><RefreshCw size={14} className="text-pink-400"/>Live server sync</div></header>
+          {entries.length?<div className="relative p-5 sm:p-8"><div className="grid items-end gap-4 md:grid-cols-3">{entries.slice(0,3).map(entry=><Podium key={entry.character_id} entry={entry} category={category}/>)}</div>{entries.length>3&&<div className="mt-8 overflow-hidden rounded-2xl border border-white/[.08] bg-black/15"><div className="hidden grid-cols-[5rem_1fr_auto] border-b border-white/[.08] px-6 py-3 text-[10px] font-bold uppercase tracking-[.18em] text-zinc-700 sm:grid"><span>Rank</span><span>Citizen</span><span>Verified result</span></div><ol className="divide-y divide-white/[.07]">{entries.slice(3).map(entry=><RankingRow key={entry.character_id} entry={entry} category={category}/>)}</ol></div>}</div>:<div className="relative grid min-h-96 place-items-center p-8 text-center"><div><Medal className="mx-auto text-zinc-700" size={34}/><h3 className="mt-5 font-display text-xl font-semibold">The podium is waiting</h3><p className="mt-2 text-sm leading-6 text-zinc-500">No public citizens have qualifying data in this category yet.</p></div></div>}
+        </div>
+        <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-2xl border border-white/[.08] bg-[#111019]/70 p-5 text-sm text-zinc-500 sm:flex-row sm:items-center"><p className="flex items-center gap-2"><ShieldCheck size={17} className="text-pink-400"/>{query.data.meta.privacy}</p><p className="text-xs">{query.data.meta.last_synchronized_at?`Last verified ${new Date(query.data.meta.last_synchronized_at).toLocaleString("en-PH",{timeZone:"Asia/Manila"})}`:"Waiting for the first leaderboard sync"}</p></div>
       </>}
-    </section>
-    <SiteFooter />
-  </main>;
+    </section><SiteFooter/></main>;
 }
 
-function LeaderboardCard({ title, description, icon: Icon, accent, format, entries }: { title: string; description: string; icon: LucideIcon; accent: string; format: (value: number) => string; entries: Entry[] }) {
-  return <section className="overflow-hidden rounded-2xl border border-white/10 bg-[linear-gradient(145deg,#17131f,#0e0d14)] shadow-2xl shadow-black/20"><header className="border-b border-white/10 p-6"><div className="flex items-center gap-3"><span className={`grid h-11 w-11 place-items-center rounded-xl bg-white/5 ${accent}`}><Icon size={22} /></span><div><h2 className="font-display text-xl font-semibold">{title}</h2><p className="mt-1 text-sm leading-5 text-zinc-500">{description}</p></div></div></header>{entries.length ? <ol className="divide-y divide-white/[.07]">{entries.map((entry) => <li key={entry.character_id} className={`grid grid-cols-[2rem_3rem_1fr_auto] items-center gap-3 px-5 py-4 ${entry.rank <= 3 ? "bg-white/[.025]" : ""}`}><Rank rank={entry.rank} />{entry.avatar_url ? <Image src={entry.avatar_url} alt="" width={48} height={48} className="h-12 w-12 rounded-xl object-cover" unoptimized /> : <span className="grid h-12 w-12 place-items-center rounded-xl bg-pink-500/10 text-pink-400"><UserRound size={20} /></span>}<Link href={`/players/${entry.character_id}`} className="min-w-0"><p className="truncate font-semibold text-zinc-100 hover:text-pink-300">{entry.character_name || "Unnamed Citizen"}</p><p className="mt-1 text-xs text-zinc-600">View profile</p></Link><p className={`text-right font-display text-base font-semibold ${entry.rank === 1 ? accent : "text-zinc-300"}`}>{format(entry.value)}</p></li>)}</ol> : <div className="grid min-h-72 place-items-center p-8 text-center"><div><Medal className="mx-auto text-zinc-700" size={28} /><p className="mt-4 text-sm leading-6 text-zinc-500">No public citizens have qualifying data yet.</p></div></div>}</section>;
-}
-
-function Rank({ rank }: { rank: number }) {
-  const style = rank === 1 ? "bg-amber-400/15 text-amber-300" : rank === 2 ? "bg-zinc-300/10 text-zinc-300" : rank === 3 ? "bg-orange-500/10 text-orange-300" : "text-zinc-600";
-  return <span className={`grid h-8 w-8 place-items-center rounded-full text-sm font-bold ${style}`}>{rank}</span>;
-}
+function HeroStat({label,value}:{label:string;value:string|number}){return <div className="min-w-36 bg-[#121019]/90 p-5"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-zinc-600">{label}</p><p className="mt-2 font-display text-2xl font-semibold text-zinc-100">{value}</p></div>}
+function Podium({entry,category}:{entry:Entry;category:Category}){const first=entry.rank===1;const order=entry.rank===1?"md:order-2 md:-translate-y-4":entry.rank===2?"md:order-1":"md:order-3";return <Link href={`/players/${entry.character_id}`} className={`group relative overflow-hidden rounded-2xl border bg-[#13111b]/90 p-6 text-center transition hover:-translate-y-1 ${order} ${first?`${category.border} shadow-[0_20px_60px_rgba(236,72,153,.12)]`:"border-white/[.09] hover:border-white/20"}`}><div className={`absolute inset-x-0 top-0 h-28 bg-gradient-to-b ${first?category.glow:"from-white/[.04]"} to-transparent`}/><div className="relative"><span className={`mx-auto grid size-10 place-items-center rounded-full border text-sm font-black ${entry.rank===1?"border-amber-400/30 bg-amber-400/15 text-amber-300":entry.rank===2?"border-zinc-300/20 bg-zinc-300/10 text-zinc-300":"border-orange-400/20 bg-orange-400/10 text-orange-300"}`}>{entry.rank===1?<Crown size={18}/>: `#${entry.rank}`}</span><div className={`relative mx-auto mt-5 overflow-hidden rounded-2xl border-2 border-white/10 bg-black/30 ${first?"size-28":"size-24"}`}>{entry.avatar_url?<Image src={entry.avatar_url} alt="" fill className="object-cover" unoptimized/>:<span className="grid h-full place-items-center text-zinc-600"><UserRound size={30}/></span>}</div><h3 className="mt-5 truncate font-display text-xl font-semibold text-zinc-100 group-hover:text-pink-200">{entry.character_name||"Unnamed Citizen"}</h3><p className={`mt-2 font-display text-lg font-bold ${first?category.text:"text-zinc-300"}`}>{category.format(entry.value)}</p><span className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-zinc-600 group-hover:text-pink-300">View citizen profile <ArrowUpRight size={13}/></span></div></Link>}
+function RankingRow({entry,category}:{entry:Entry;category:Category}){return <li><Link href={`/players/${entry.character_id}`} className="grid grid-cols-[3rem_3.25rem_1fr] items-center gap-3 px-4 py-4 transition hover:bg-white/[.025] sm:grid-cols-[5rem_3.25rem_1fr_auto] sm:px-6"><span className="font-display text-lg font-bold text-zinc-600">#{entry.rank}</span><span className="relative size-13 overflow-hidden rounded-xl bg-white/5">{entry.avatar_url?<Image src={entry.avatar_url} alt="" fill className="object-cover" unoptimized/>:<span className="grid h-full place-items-center text-zinc-600"><UserRound size={19}/></span>}</span><span className="min-w-0"><b className="block truncate text-sm text-zinc-200">{entry.character_name||"Unnamed Citizen"}</b><small className="mt-1 block text-xs text-zinc-700">Public profile</small></span><span className={`col-span-2 text-right font-display text-base font-bold sm:col-span-1 ${category.text}`}>{category.format(entry.value)}</span></Link></li>}
