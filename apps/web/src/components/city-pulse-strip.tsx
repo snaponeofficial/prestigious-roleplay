@@ -44,9 +44,9 @@ export function CityPulseStrip() {
 
   return <section className="border-b border-white/[.08] bg-[#0d0c13]">
     <div className="shell grid grid-cols-2 divide-x divide-y divide-white/[.08] py-px sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0">
-      {items.map(({ label, value, icon: Icon, live }) => <div key={label} className="group relative min-w-0 bg-[#0d0c13] px-4 py-6 transition hover:bg-white/[.018] sm:px-5">
-        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.17em] text-zinc-600"><Icon size={13} className={live ? "text-emerald-400" : "text-pink-400"}/>{label}</div>
-        <div className="mt-2 flex items-center gap-2"><p className="truncate font-display text-xl font-semibold text-zinc-200">{value}</p>{live && <span className="size-1.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"/>}</div>
+      {items.map(({ label, value, icon: Icon, live }) => <div key={label} className={`group relative min-w-0 bg-[#0d0c13] px-4 py-5 transition hover:bg-white/[.025] sm:px-5 ${live?"bg-emerald-400/[.025]":""}`}>
+        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.17em] text-zinc-400"><Icon size={13} className={live ? "text-emerald-400" : "text-pink-400"}/>{label}</div>
+        <div className="mt-2 flex items-center gap-2"><p className="truncate font-display text-xl font-semibold text-zinc-100">{value}</p>{live && <span className="size-1.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"/>}</div>
       </div>)}
     </div>
   </section>;
