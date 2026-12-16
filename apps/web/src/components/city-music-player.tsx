@@ -30,22 +30,31 @@ export function CityMusicPlayer() {
     setVolume(nextVolume);
     audio.volume = nextVolume;
 
-    const tryAutoStart = () => {
+    const unlockAudio = () => {
       if (!autoStartPending.current || pathname.startsWith("/admin")) return;
+      audio.muted = false;
+      setMuted(false);
       void audio.play().then(() => {
         autoStartPending.current = false;
         setPlaying(true);
-      }).catch(() => {
-        // Browsers commonly require one pointer or keyboard interaction first.
-      });
+      }).catch(() => undefined);
     };
 
-    tryAutoStart();
-    document.addEventListener("pointerdown", tryAutoStart, { capture: true });
-    document.addEventListener("keydown", tryAutoStart, { capture: true });
+    void audio.play().then(() => {
+      autoStartPending.current = false;
+      setPlaying(true);
+    }).catch(() => {
+      // Start muted when the browser rejects audible autoplay, then restore
+      // the configured volume during the visitor's first interaction.
+      audio.muted = true;
+      setMuted(true);
+      void audio.play().then(() => setPlaying(true)).catch(() => undefined);
+    });
+    document.addEventListener("pointerdown", unlockAudio, { capture: true });
+    document.addEventListener("keydown", unlockAudio, { capture: true });
     return () => {
-      document.removeEventListener("pointerdown", tryAutoStart, { capture: true });
-      document.removeEventListener("keydown", tryAutoStart, { capture: true });
+      document.removeEventListener("pointerdown", unlockAudio, { capture: true });
+      document.removeEventListener("keydown", unlockAudio, { capture: true });
     };
   }, [pathname]);
 
@@ -108,6 +117,7 @@ export function CityMusicPlayer() {
       src={TRACK_URL}
       autoPlay
       loop
+      playsInline
       preload="auto"
       onPlay={() => setPlaying(true)}
       onPause={() => setPlaying(false)}

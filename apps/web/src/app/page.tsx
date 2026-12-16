@@ -9,10 +9,11 @@ import { HomeCityNow } from "@/components/home-city-now";
 
 const values = [[ShieldCheck,"Serious Roleplay","Stories with consequence"],[Gamepad2,"Fair & Balanced","Gameplay built for everyone"],[Users,"Active Staff","Support when it matters"],[Wrench,"Always Evolving","Continuous development"]] as const;
 const rules = [[ShieldCheck,"General standards","The essentials every citizen needs before entering the city."],[BookOpen,"Roleplay guidelines","Build believable, collaborative stories that include everyone."],[Gamepad2,"Combat and conflict","Keep every confrontation intentional, fair, and story-driven."]] as const;
+const fivemConnectUrl=process.env.NEXT_PUBLIC_FIVEM_CONNECT_URL??"/server/status";
 const steps = [
   [MessageCircle,"Join our Discord","Meet the community and complete onboarding.","/community"],
   [Radio,"Install FiveM","Prepare the official client for connection.","https://fivem.net"],
-  [Gamepad2,"Enter the city","Use the verified connection when the server is live.","/server/status"],
+  [Gamepad2,"Enter the city","Launch FiveM and connect directly to Prestigious City.",fivemConnectUrl],
   [Users,"Create your legacy","Build a grounded character and begin your story.","/account"],
 ] as const;
 
@@ -30,7 +31,7 @@ export default function Home() {
           <p className="mb-3 text-sm font-semibold uppercase tracking-[.32em] text-pink-300">Prestigious City Reborn</p>
           <h1 className="font-display text-5xl font-bold uppercase leading-[.91] tracking-[-.055em] sm:text-7xl lg:text-[5.7rem]">Live the story.<br/><span className="text-gradient">Own the city.</span></h1>
           <p className="mt-7 max-w-xl text-lg leading-8 text-zinc-300">Build a name, find your people, and shape a living Filipino city where every character leaves a legacy.</p>
-          <div className="mt-9 flex flex-wrap gap-3"><Link className="button button-primary" href="/server/status"><Gamepad2 size={18}/> Join the city</Link><a className="button button-secondary" href={discordUrl}><MessageCircle size={18}/> Join Discord</a></div>
+          <div className="mt-9 flex flex-wrap gap-3"><a className="button button-primary" href={fivemConnectUrl}><Gamepad2 size={18}/> Join the city</a><a className="button button-secondary" href={discordUrl}><MessageCircle size={18}/> Join Discord</a></div>
           <div className="mt-10 grid max-w-2xl gap-4 border-t border-white/15 pt-6 sm:grid-cols-2 lg:grid-cols-4">
             {values.map(([Icon,title,copy])=><div key={title} className="flex gap-3 rounded-xl bg-black/10 p-2 backdrop-blur-[2px]"><Icon className="mt-0.5 shrink-0 text-pink-400" size={18}/><div><p className="text-sm font-semibold text-white">{title}</p><p className="mt-1 text-xs leading-5 text-zinc-400">{copy}</p></div></div>)}
           </div>

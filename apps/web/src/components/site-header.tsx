@@ -22,6 +22,7 @@ const updateLinks = [
   { label: "Patch notes", description: "Features, improvements and fixes", href: "/patch-notes", icon: FileText },
 ] as const;
 const discordUrl = process.env.NEXT_PUBLIC_DISCORD_INVITE_URL ?? "/community";
+const fivemConnectUrl = process.env.NEXT_PUBLIC_FIVEM_CONNECT_URL ?? "/server/status";
 
 export function SiteHeader() {
   return <Suspense fallback={<div className="h-[74px] border-b border-white/[.08] bg-[#08080d] xl:h-[78px]"/>}><SiteHeaderContent/></Suspense>;
@@ -46,7 +47,7 @@ function SiteHeaderContent() {
       </nav>
       <div className="ml-auto hidden items-center gap-2 xl:flex 2xl:ml-4">
         <a href={discordUrl} className="button button-quiet hidden 2xl:inline-flex"><MessageCircle size={17}/>Discord</a>
-        <Link href="/server/status" className="button button-primary button-small"><Gamepad2 size={17}/>Play now</Link>
+        <a href={fivemConnectUrl} className="button button-primary button-small"><Gamepad2 size={17}/>Play now</a>
         <Link href="/account" className={`icon-button ${pathname.startsWith("/account")?"!border-pink-400/50 !bg-pink-500/10 !text-pink-300":""}`} aria-label="Player account"><UserRound size={18}/></Link>
       </div>
       <button onClick={()=>setOpen(!open)} className="icon-button ml-auto xl:hidden" aria-expanded={open} aria-controls="mobile-navigation" aria-label={open?"Close navigation":"Open navigation"}>{open?<X/>:<Menu/>}</button>
@@ -54,7 +55,7 @@ function SiteHeaderContent() {
     {open&&<div id="mobile-navigation" className="max-h-[calc(100vh-74px)] overflow-y-auto border-t border-white/[.08] bg-[#0b0a11]/98 px-4 py-5 shadow-2xl xl:hidden"><nav className="mx-auto grid max-w-3xl gap-5"><MobileCityStatus/>
       <MobileGroup title="Main"><MobileLink href="/" icon={<Home size={17}/>} close={()=>setOpen(false)}>Home</MobileLink><MobileLink href="/rules" icon={<ShieldCheck size={17}/>} close={()=>setOpen(false)}>RP Rules</MobileLink><MobileLink href="/donations" icon={<Landmark size={17}/>} close={()=>setOpen(false)}>Support the city</MobileLink></MobileGroup>
       <div className="grid gap-5 sm:grid-cols-2"><MobileGroup title="Discover">{cityLinks.map(item=><MobileLink key={item.href} href={item.href} icon={<item.icon size={17}/>} close={()=>setOpen(false)}>{item.label}</MobileLink>)}</MobileGroup><MobileGroup title="Community & updates">{[...communityLinks,...updateLinks].map(item=><MobileLink key={item.href} href={item.href} icon={<item.icon size={17}/>} close={()=>setOpen(false)}>{item.label}</MobileLink>)}</MobileGroup></div>
-      <div className="grid grid-cols-2 gap-3 border-t border-white/10 pt-5"><a href={discordUrl} className="button button-secondary"><MessageCircle size={17}/>Discord</a><Link onClick={()=>setOpen(false)} href="/account" className="button button-primary"><UserRound size={17}/>My account</Link></div>
+      <div className="grid grid-cols-2 gap-3 border-t border-white/10 pt-5"><a href={fivemConnectUrl} className="button button-primary"><Gamepad2 size={17}/>Play now</a><a href={discordUrl} className="button button-secondary"><MessageCircle size={17}/>Discord</a><Link onClick={()=>setOpen(false)} href="/account" className="button button-quiet col-span-2"><UserRound size={17}/>My account</Link></div>
     </nav></div>}
   </header>;
 }

@@ -6,7 +6,6 @@ import {
   BadgeCheck,
   CarFront,
   Check,
-  ChevronDown,
   Crown,
   Gem,
   HeartHandshake,
@@ -21,10 +20,11 @@ import {
   Sparkles,
   Store,
   Wrench,
+  X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 
@@ -61,6 +61,7 @@ const money = (item: Package) => new Intl.NumberFormat("en-PH", { style: "curren
 export default function DonationsPage() {
   const [selected, setSelected] = useState("prestigious_vip");
   const [search, setSearch] = useState("");
+  const [activePackage, setActivePackage] = useState<Package | null>(null);
   const query = useQuery({
     queryKey: ["donation-packages"],
     queryFn: async () => {
@@ -85,6 +86,18 @@ export default function DonationsPage() {
     return !term || item.name.toLowerCase().includes(term) || item.description.toLowerCase().includes(term) || item.included_benefits?.some((benefit) => benefit.toLowerCase().includes(term));
   });
 
+  useEffect(() => {
+    if (!activePackage) return;
+    const previousOverflow = document.body.style.overflow;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setActivePackage(null); };
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [activePackage]);
+
   return <main>
     <SiteHeader />
     <section className="relative isolate overflow-hidden border-b border-white/[.08] pb-12 pt-32 sm:pb-14 sm:pt-36">
@@ -108,13 +121,14 @@ export default function DonationsPage() {
           <div className="flex flex-col gap-3 sm:items-end"><label className="relative block w-full sm:w-80"><Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" size={17}/><input value={search} onChange={(event) => setSearch(event.target.value)} className="h-12 w-full rounded-xl border border-white/10 bg-[#111019] pl-10 pr-4 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-pink-400/50" placeholder="Search this collection…" aria-label="Search support packages"/></label>{invite&&<a href={invite} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-xs font-bold text-pink-300">Donator Discord <ArrowUpRight size={14}/></a>}</div>
         </div>
         <div className="my-6 flex items-center justify-between"><p className="text-sm text-zinc-500"><span className="font-semibold text-zinc-200">{activePackages.length}</span> {activePackages.length===1?"package":"packages"} available</p><div className="flex items-center gap-2 text-xs text-zinc-500"><ShieldCheck size={15} className="text-emerald-400"/>Management verified</div></div>
-        {activePackages.length ? <div className={`grid gap-6 ${activePackages.length === 1 ? "max-w-2xl" : "md:grid-cols-2 xl:grid-cols-3"}`}>{activePackages.map((item, index) => <PackageCard key={item.id} item={item} invite={invite} featured={/gold|premium/i.test(item.name) || (activePackages.length > 2 && index === 1)}/>)}</div> : <EmptyState title="No matching packages" description="Try a different search or choose another collection."/>}
+        {activePackages.length ? <div className={`grid gap-6 ${activePackages.length === 1 ? "max-w-xl" : "sm:grid-cols-2 xl:grid-cols-3"}`}>{activePackages.map((item, index) => <PackageCard key={item.id} item={item} onSelect={()=>setActivePackage(item)} featured={/gold|premium/i.test(item.name) || (activePackages.length > 2 && index === 1)}/>)}</div> : <EmptyState title="No matching packages" description="Try a different search or choose another collection."/>}
       </div>}
     </section>
 
     <section className="border-y border-white/[.08] bg-[#0d0c13] py-14">
       <div className="shell"><div className="mb-8"><p className="section-kicker">Simple and transparent</p><h2 className="mt-3 font-display text-3xl font-semibold sm:text-4xl">How package requests work</h2></div><div className="grid gap-4 md:grid-cols-3"><ProcessStep number="01" icon={PackageOpen} title="Choose your package" copy="Review the benefits, terms, availability, and pricing published by management."/><ProcessStep number="02" icon={MessageCircle} title="Request through Discord" copy="Open the exclusive Donator Discord and tell the team which package you selected."/><ProcessStep number="03" icon={BadgeCheck} title="Get verified and fulfilled" copy="Management confirms the request and coordinates delivery directly with you."/></div></div>
     </section>
+    {activePackage&&<PackageModal item={activePackage} invite={invite} close={()=>setActivePackage(null)}/>}
     <SiteFooter/>
   </main>;
 }
@@ -123,14 +137,11 @@ function categoryMeta(category: string | undefined): CategoryMeta {
   return categories[category ?? ""] ?? { label: (category ?? "Support Packages").replaceAll("_", " "), shortLabel: (category ?? "Packages").replaceAll("_", " "), description: "Official city support packages.", icon: HeartHandshake };
 }
 
-function PackageCard({ item, invite, featured }: { item: Package; invite: string | null | undefined; featured: boolean }) {
-  const benefits = item.included_benefits ?? [];
-  const preview = benefits.slice(0, 4);
-  const priceLabel = item.category === "prestigious_vip" ? "per month" : item.category.includes("business") || item.category === "exclusive_mansion" ? "acquisition" : "one-time";
+function PackageCard({ item, featured, onSelect }: { item: Package; featured: boolean; onSelect: ()=>void }) {
   const slots = item.slot_limit ? Math.max(0, item.slot_limit - item.slots_fulfilled) : null;
   const MetaIcon = categoryMeta(item.category).icon;
 
-  return <article className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-gradient-to-b from-[#18141f] to-[#100f16] transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_70px_rgba(0,0,0,.34)] ${featured ? "border-pink-400/35 shadow-[0_18px_55px_rgba(236,72,153,.08)]" : "border-white/10 hover:border-pink-400/30"}`}>
+  return <button type="button" onClick={onSelect} className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-gradient-to-b from-[#18141f] to-[#100f16] text-left transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_70px_rgba(0,0,0,.34)] focus-visible:border-pink-300 focus-visible:outline-none ${featured ? "border-pink-400/35 shadow-[0_18px_55px_rgba(236,72,153,.08)]" : "border-white/10 hover:border-pink-400/30"}`}>
     {featured && <span className="absolute right-3 top-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-pink-300/25 bg-[#160e19]/90 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.14em] text-pink-200 backdrop-blur"><Sparkles size={11}/>Featured</span>}
     <div className="relative aspect-[16/10] overflow-hidden border-b border-white/[.08]">
       {item.image_url ? <Image src={item.image_url} alt={item.name} fill unoptimized className="object-cover transition duration-700 group-hover:scale-[1.035]" sizes="(max-width:768px) 100vw, (max-width:1280px) 50vw, 33vw"/> : <PackageArtwork icon={MetaIcon} name={item.name}/>}
@@ -138,13 +149,32 @@ function PackageCard({ item, invite, featured }: { item: Package; invite: string
       <span className="absolute bottom-4 left-4 rounded-full border border-white/10 bg-black/45 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.14em] text-zinc-200 backdrop-blur-md">{categoryMeta(item.category).shortLabel}</span>
     </div>
     <div className="flex flex-1 flex-col p-5 sm:p-6">
-      <div className="flex items-start justify-between gap-3"><div><h3 className="font-display text-2xl font-semibold leading-tight text-white">{item.name}</h3>{item.description && <p className="mt-2 line-clamp-2 text-sm leading-6 text-zinc-400">{item.description}</p>}</div>{slots !== null && <span className="shrink-0 rounded-full border border-amber-300/20 bg-amber-300/[.08] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-200">{slots} left</span>}</div>
-      <div className="mt-5 flex items-end gap-2 border-y border-white/[.07] py-4"><p className="font-display text-3xl font-semibold tracking-tight text-white">{money(item)}</p><span className="pb-1 text-[10px] font-bold uppercase tracking-wider text-zinc-500">{priceLabel}</span></div>
-      {preview.length ? <ul className="mt-5 grid gap-3">{preview.map((benefit) => <li key={benefit} className="flex gap-2.5 text-sm leading-5 text-zinc-300"><span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-pink-400/10 text-pink-300"><Check size={12}/></span><span>{benefit}</span></li>)}</ul> : null}
-      {(benefits.length > 4 || item.terms) && <details className="group/details mt-5 border-t border-white/[.07] pt-4 text-sm text-zinc-400"><summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-zinc-200 marker:content-none">Full package details <ChevronDown className="transition group-open/details:rotate-180" size={16}/></summary>{benefits.length > 4 && <ul className="mt-4 grid gap-2.5">{benefits.slice(4).map((benefit) => <li key={benefit} className="flex gap-2.5 text-xs leading-5"><Check size={14} className="mt-0.5 shrink-0 text-pink-400"/>{benefit}</li>)}</ul>}{item.terms && <p className="mt-4 border-t border-white/[.07] pt-4 text-xs leading-5 text-zinc-500">{item.terms}</p>}</details>}
-      <div className="mt-auto pt-6">{invite ? <a href={invite} target="_blank" rel="noopener noreferrer" className="button button-primary w-full"><MessageCircle size={17}/>Request package <ArrowUpRight size={15}/></a> : <p className="rounded-lg border border-amber-400/20 bg-amber-400/5 p-3 text-center text-sm text-amber-200">Discord invite not configured.</p>}</div>
+      <div className="flex items-start justify-between gap-3"><h3 className="font-display text-2xl font-semibold leading-tight text-white">{item.name}</h3>{slots !== null && <span className="shrink-0 rounded-full border border-amber-300/20 bg-amber-300/[.08] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-200">{slots} left</span>}</div>
+      <div className="mt-5 flex items-end justify-between gap-3 border-t border-white/[.07] pt-4"><p className="font-display text-2xl font-semibold tracking-tight text-white">{money(item)}</p><span className="inline-flex items-center gap-1 text-xs font-bold text-pink-300">View details <ArrowUpRight size={14}/></span></div>
     </div>
-  </article>;
+  </button>;
+}
+
+function PackageModal({item,invite,close}:{item:Package;invite:string|null|undefined;close:()=>void}) {
+  const benefits=item.included_benefits??[];
+  const slots=item.slot_limit?Math.max(0,item.slot_limit-item.slots_fulfilled):null;
+  const priceLabel=item.category==="prestigious_vip"?"per month":item.category.includes("business")||item.category==="exclusive_mansion"?"acquisition":"one-time";
+  const MetaIcon=categoryMeta(item.category).icon;
+  return <div className="fixed inset-0 z-[80] grid place-items-center overflow-y-auto bg-black/80 p-3 backdrop-blur-md sm:p-6" role="dialog" aria-modal="true" aria-labelledby="package-modal-title" onMouseDown={(event)=>{if(event.target===event.currentTarget)close();}}>
+    <div className="relative my-auto grid w-full max-w-5xl overflow-hidden rounded-3xl border border-white/10 bg-[#100e16] shadow-[0_35px_120px_rgba(0,0,0,.75)] lg:grid-cols-[.88fr_1.12fr]">
+      <button type="button" onClick={close} className="absolute right-4 top-4 z-30 grid size-10 place-items-center rounded-full border border-white/10 bg-black/55 text-zinc-300 backdrop-blur transition hover:border-pink-300/40 hover:text-white" aria-label="Close package details"><X size={18}/></button>
+      <div className="relative min-h-[280px] border-b border-white/[.08] lg:min-h-[610px] lg:border-b-0 lg:border-r">
+        {item.image_url?<Image src={item.image_url} alt={item.name} fill unoptimized className="object-cover" sizes="(max-width:1024px) 100vw, 44vw"/>:<PackageArtwork icon={MetaIcon} name={item.name}/>}<div className="absolute inset-0 bg-gradient-to-t from-[#100e16] via-transparent to-black/15"/><span className="absolute bottom-5 left-5 rounded-full border border-white/10 bg-black/50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.16em] text-zinc-200 backdrop-blur">{categoryMeta(item.category).shortLabel}</span>
+      </div>
+      <div className="max-h-[75vh] overflow-y-auto p-6 sm:p-8 lg:max-h-[610px] lg:p-10">
+        <p className="section-kicker">Official city package</p><h2 id="package-modal-title" className="mt-3 pr-10 font-display text-3xl font-semibold sm:text-4xl">{item.name}</h2>{item.description&&<p className="mt-4 leading-7 text-zinc-300">{item.description}</p>}
+        <div className="mt-6 flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-white/[.08] bg-white/[.03] p-5"><div><p className="font-display text-4xl font-semibold">{money(item)}</p><p className="mt-1 text-[10px] font-bold uppercase tracking-[.15em] text-zinc-500">{priceLabel}</p></div>{slots!==null&&<span className="rounded-full border border-amber-300/20 bg-amber-300/[.08] px-3 py-2 text-xs font-bold text-amber-200">{slots} slots remaining</span>}</div>
+        {benefits.length>0&&<div className="mt-7"><h3 className="font-display text-xl font-semibold">Package inclusions</h3><ul className="mt-4 grid gap-3 sm:grid-cols-2">{benefits.map(benefit=><li key={benefit} className="flex gap-2.5 rounded-xl border border-white/[.07] bg-white/[.025] p-3 text-sm leading-5 text-zinc-300"><span className="grid size-5 shrink-0 place-items-center rounded-full bg-pink-400/10 text-pink-300"><Check size={12}/></span>{benefit}</li>)}</ul></div>}
+        {item.terms&&<div className="mt-7 border-t border-white/[.08] pt-5"><p className="text-xs font-bold uppercase tracking-[.16em] text-zinc-500">Terms and conditions</p><p className="mt-3 text-sm leading-6 text-zinc-400">{item.terms}</p></div>}
+        <div className="mt-8">{invite?<a href={invite} target="_blank" rel="noopener noreferrer" className="button button-primary w-full"><MessageCircle size={18}/>Request this package <ArrowUpRight size={16}/></a>:<p className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 text-center text-sm text-amber-200">Donator Discord invite is not configured.</p>}<p className="mt-3 text-center text-xs text-zinc-500">No payment is collected on this website.</p></div>
+      </div>
+    </div>
+  </div>;
 }
 
 function PackageArtwork({ icon: Icon, name }: { icon: LucideIcon; name: string }) {
