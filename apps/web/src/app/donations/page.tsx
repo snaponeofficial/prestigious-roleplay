@@ -17,7 +17,6 @@ import {
   Search,
   ShieldCheck,
   Shirt,
-  ShoppingBag,
   Skull,
   Sparkles,
   Store,
@@ -88,63 +87,28 @@ export default function DonationsPage() {
 
   return <main>
     <SiteHeader />
-    <section className="relative isolate overflow-hidden border-b border-white/[.08] pb-14 pt-32 sm:pb-16 sm:pt-36">
+    <section className="relative isolate overflow-hidden border-b border-white/[.08] pb-12 pt-32 sm:pb-14 sm:pt-36">
       <div className="absolute inset-0 -z-20 bg-[#09090e]"/>
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_72%_20%,rgba(236,72,153,.19),transparent_28%),radial-gradient(circle_at_90%_80%,rgba(147,51,234,.13),transparent_30%)]"/>
+      <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_65%_20%,rgba(236,72,153,.16),transparent_26%),radial-gradient(circle_at_95%_80%,rgba(147,51,234,.13),transparent_30%)]"/>
       <div className="absolute inset-x-0 bottom-0 -z-10 h-px bg-gradient-to-r from-transparent via-pink-400/40 to-transparent"/>
-      <div className="shell grid items-end gap-10 lg:grid-cols-[1fr_420px]">
-        <div className="max-w-4xl">
-          <div className="eyebrow"><Sparkles size={14}/>Prestigious support collection</div>
-          <h1 className="mt-6 max-w-4xl font-display text-5xl font-semibold uppercase leading-[.94] tracking-[-.055em] sm:text-7xl lg:text-[5.4rem]">Build your legacy.<br/><span className="text-gradient">Support the city.</span></h1>
-          <p className="mt-7 max-w-2xl text-lg leading-8 text-zinc-300">Explore official city packages, review every benefit, then complete your request directly with management in the exclusive Donator Discord.</p>
+      <div className="shell">
+        <p className="section-kicker">Prestigious City support catalog</p>
+        <div className="mt-6 grid items-end gap-10 lg:grid-cols-[.8fr_1.2fr]">
+          <h1 className="font-display text-5xl font-semibold uppercase leading-[.9] tracking-[-.055em] sm:text-7xl lg:text-[5.5rem]">The prestigious<br/><span className="store-outline-text">store.</span></h1>
+          <div className="lg:pb-2"><p className="max-w-2xl text-lg leading-8 text-zinc-300">Discover official city packages, exclusive assets, businesses, vehicles, and VIP experiences. Choose your collection and request directly through the Donator Discord.</p><div className="mt-6 flex flex-wrap gap-2"><span className="rounded-full border border-white/10 bg-white/[.04] px-3 py-2 text-xs font-bold uppercase tracking-[.14em] text-zinc-400">{query.isPending?"Loading":`${packages.length} packages`}</span><span className="rounded-full border border-pink-400/20 bg-pink-400/[.07] px-3 py-2 text-xs font-bold uppercase tracking-[.14em] text-pink-300">Discord assisted</span></div></div>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-white/[.035] p-5 shadow-2xl backdrop-blur-xl">
-          <div className="flex items-center justify-between"><p className="text-xs font-bold uppercase tracking-[.18em] text-zinc-400">Official catalog</p><BadgeCheck className="text-pink-400" size={20}/></div>
-          <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-white/[.08] bg-white/[.08]">
-            <CatalogStat label="Packages" value={query.isPending ? "—" : String(packages.length)}/>
-            <CatalogStat label="Collections" value={query.isPending ? "—" : String(availableCategories.length)}/>
-          </div>
-          <div className="mt-4 flex items-center gap-3 rounded-xl border border-emerald-400/15 bg-emerald-400/[.05] px-4 py-3 text-sm text-zinc-300"><ShieldCheck className="shrink-0 text-emerald-400" size={18}/><span>Requests are reviewed and fulfilled by authorized management.</span></div>
-        </div>
+        {!query.isPending&&availableCategories.length>0&&<div className="mt-12 flex gap-2 overflow-x-auto border-t border-white/[.08] pt-6">{availableCategories.map((category)=>{const meta=categoryMeta(category);const active=category===activeCategory;return <button type="button" key={category} onClick={()=>{setSelected(category);setSearch("");}} className={`min-w-max rounded-xl border px-5 py-3 text-sm font-bold transition ${active?"border-pink-300/60 bg-pink-500/15 text-pink-200 shadow-[0_0_30px_rgba(236,72,153,.09)]":"border-white/10 bg-[#111019] text-zinc-400 hover:border-white/20 hover:text-white"}`}>{meta.shortLabel}</button>})}</div>}
       </div>
     </section>
 
     <section className="shell py-12 sm:py-16">
-      {query.isPending ? <div className="grid min-h-80 place-items-center"><LoaderCircle className="animate-spin text-pink-400"/></div> : query.isError ? <EmptyState title="Catalog unavailable" description="The support catalog could not be loaded. Please try again shortly."/> : !packages.length ? <EmptyState title="Packages are being prepared" description="No support packages are available right now."/> : <div className="grid items-start gap-8 lg:grid-cols-[270px_minmax(0,1fr)]">
-        <aside className="lg:sticky lg:top-24">
-          <div className="mb-3 flex items-center gap-2 px-1 text-xs font-bold uppercase tracking-[.18em] text-zinc-500"><ShoppingBag size={14}/>Collections</div>
-          <div className="flex gap-2 overflow-x-auto pb-2 lg:grid lg:overflow-visible">
-            {availableCategories.map((category) => {
-              const meta = categoryMeta(category);
-              const Icon = meta.icon;
-              const active = category === activeCategory;
-              return <button type="button" key={category} aria-pressed={active} onClick={() => { setSelected(category); setSearch(""); }} className={`flex min-w-max items-center gap-3 rounded-xl border px-4 py-3.5 text-left text-sm transition lg:w-full ${active ? "border-pink-300/60 bg-gradient-to-r from-pink-500/20 to-purple-500/10 text-white shadow-[0_12px_35px_rgba(236,72,153,.11),inset_0_0_0_1px_rgba(244,114,182,.12)]" : "border-white/[.08] bg-[#121019] text-zinc-400 hover:border-white/20 hover:bg-white/[.04] hover:text-white"}`}>
-                <span className={`grid size-10 place-items-center rounded-xl ${active ? "bg-pink-400/15 text-pink-200" : "bg-white/[.04] text-zinc-500"}`}><Icon size={18}/></span>
-                <span className="font-semibold">{meta.shortLabel}</span>
-                <span className="ml-auto text-xs text-zinc-500">{grouped[category]?.length ?? 0}</span>
-              </button>;
-            })}
-          </div>
-          {invite && <a href={invite} target="_blank" rel="noopener noreferrer" className="button button-secondary mt-4 hidden w-full lg:inline-flex"><MessageCircle size={17}/>Donator Discord</a>}
-          <div className="mt-4 hidden rounded-xl border border-white/[.08] bg-white/[.025] p-4 text-xs leading-5 text-zinc-500 lg:block"><ShieldCheck className="mb-3 text-pink-400" size={18}/>No payment is collected on this website. Management will verify availability and guide your request.</div>
-        </aside>
-
-        <div className="min-w-0">
-          <header className="relative overflow-hidden rounded-3xl border border-white/10 bg-[radial-gradient(circle_at_90%_0%,rgba(236,72,153,.17),transparent_38%),linear-gradient(145deg,#1b1421,#100f16)] p-6 sm:p-8">
-            <ActiveIcon className="absolute -bottom-8 right-4 size-40 rotate-[-8deg] text-white/[.025] sm:right-10"/>
-            <div className="relative flex items-start gap-4">
-              <span className="grid size-14 shrink-0 place-items-center rounded-2xl border border-pink-400/20 bg-pink-400/10 text-pink-300"><ActiveIcon size={26}/></span>
-              <div><p className="text-xs font-bold uppercase tracking-[.2em] text-pink-400">Selected collection</p><h2 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">{activeMeta.label}</h2><p className="mt-3 max-w-2xl leading-7 text-zinc-300">{activeMeta.description}</p></div>
-            </div>
-          </header>
-
-          <div className="my-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div><p className="font-display text-xl font-semibold">{activePackages.length} {activePackages.length === 1 ? "package" : "packages"}</p><p className="mt-1 text-sm text-zinc-500">Choose a package to see its complete inclusions.</p></div>
-            <label className="relative block sm:w-80"><Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" size={17}/><input value={search} onChange={(event) => setSearch(event.target.value)} className="h-12 w-full rounded-xl border border-white/10 bg-[#111019] pl-10 pr-4 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-pink-400/50" placeholder="Search this collection…" aria-label="Search support packages"/></label>
-          </div>
-
-          {activePackages.length ? <div className={`grid gap-5 ${activePackages.length === 1 ? "max-w-2xl" : "md:grid-cols-2 xl:grid-cols-3"}`}>{activePackages.map((item, index) => <PackageCard key={item.id} item={item} invite={invite} featured={/gold|premium/i.test(item.name) || (activePackages.length > 2 && index === 1)}/>)}</div> : <EmptyState title="No matching packages" description="Try a different search or choose another collection."/>}
+      {query.isPending ? <div className="grid min-h-80 place-items-center"><LoaderCircle className="animate-spin text-pink-400"/></div> : query.isError ? <EmptyState title="Catalog unavailable" description="The support catalog could not be loaded. Please try again shortly."/> : !packages.length ? <EmptyState title="Packages are being prepared" description="No support packages are available right now."/> : <div>
+        <div className="flex flex-col gap-5 border-b border-white/[.08] pb-7 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex items-start gap-4"><span className="grid size-12 shrink-0 place-items-center rounded-xl border border-pink-400/20 bg-pink-400/10 text-pink-300"><ActiveIcon size={22}/></span><div><p className="section-kicker">Current collection</p><h2 className="mt-1 font-display text-3xl font-semibold">{activeMeta.label}</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">{activeMeta.description}</p></div></div>
+          <div className="flex flex-col gap-3 sm:items-end"><label className="relative block w-full sm:w-80"><Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" size={17}/><input value={search} onChange={(event) => setSearch(event.target.value)} className="h-12 w-full rounded-xl border border-white/10 bg-[#111019] pl-10 pr-4 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-pink-400/50" placeholder="Search this collection…" aria-label="Search support packages"/></label>{invite&&<a href={invite} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-xs font-bold text-pink-300">Donator Discord <ArrowUpRight size={14}/></a>}</div>
         </div>
+        <div className="my-6 flex items-center justify-between"><p className="text-sm text-zinc-500"><span className="font-semibold text-zinc-200">{activePackages.length}</span> {activePackages.length===1?"package":"packages"} available</p><div className="flex items-center gap-2 text-xs text-zinc-500"><ShieldCheck size={15} className="text-emerald-400"/>Management verified</div></div>
+        {activePackages.length ? <div className={`grid gap-6 ${activePackages.length === 1 ? "max-w-2xl" : "md:grid-cols-2 xl:grid-cols-3"}`}>{activePackages.map((item, index) => <PackageCard key={item.id} item={item} invite={invite} featured={/gold|premium/i.test(item.name) || (activePackages.length > 2 && index === 1)}/>)}</div> : <EmptyState title="No matching packages" description="Try a different search or choose another collection."/>}
       </div>}
     </section>
 
@@ -153,10 +117,6 @@ export default function DonationsPage() {
     </section>
     <SiteFooter/>
   </main>;
-}
-
-function CatalogStat({ label, value }: { label: string; value: string }) {
-  return <div className="bg-[#13111b] p-4"><p className="font-display text-2xl font-semibold text-white">{value}</p><p className="mt-1 text-[10px] font-bold uppercase tracking-[.16em] text-zinc-500">{label}</p></div>;
 }
 
 function categoryMeta(category: string | undefined): CategoryMeta {

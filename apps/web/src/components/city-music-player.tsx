@@ -1,6 +1,7 @@
 "use client";
 
-import { Music2, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { ChevronDown, ChevronUp, ListMusic, Pause, Play, Repeat2, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -17,6 +18,7 @@ export function CityMusicPlayer() {
   const [volume, setVolume] = useState(DEFAULT_VOLUME);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -92,6 +94,14 @@ export function CityMusicPlayer() {
     setCurrentTime(nextTime);
   }
 
+  function restart() {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.currentTime = 0;
+    setCurrentTime(0);
+    if (audio.paused) void audio.play();
+  }
+
   return <>
     <audio
       ref={audioRef}
@@ -104,24 +114,36 @@ export function CityMusicPlayer() {
       onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
       onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
     />
-    <aside className="fixed inset-x-3 bottom-3 z-40 rounded-2xl border border-white/10 bg-[#0d0b13]/90 p-3 shadow-[0_20px_60px_rgba(0,0,0,.55),0_0_32px_rgba(236,72,153,.08)] backdrop-blur-2xl sm:left-auto sm:right-5 sm:w-[390px]" aria-label="Background music player">
-      <div className="flex items-center gap-3">
-        <button type="button" onClick={togglePlayback} className="grid size-11 shrink-0 place-items-center rounded-xl border border-pink-300/25 bg-gradient-to-br from-pink-500/25 to-purple-600/20 text-pink-100 transition hover:border-pink-300/50 hover:from-pink-500/35" aria-label={playing ? "Pause Prestlegacy" : "Play Prestlegacy"}>
-          {playing ? <Pause size={18} fill="currentColor"/> : <Play className="ml-0.5" size={18} fill="currentColor"/>}
-        </button>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2"><Music2 size={13} className="shrink-0 text-pink-400"/><p className="truncate text-sm font-semibold text-white">Prestlegacy</p><span className="ml-auto text-[10px] font-semibold uppercase tracking-[.13em] text-zinc-500">City radio</span></div>
-          <div className="mt-2 flex items-center gap-2">
-            <span className="w-8 text-[10px] tabular-nums text-zinc-500">{formatTime(currentTime)}</span>
-            <input className="music-slider min-w-0 flex-1" type="range" min={0} max={duration || 0} step={0.1} value={Math.min(currentTime, duration || 0)} onChange={(event) => seek(Number(event.target.value))} aria-label="Track progress"/>
-            <span className="w-8 text-right text-[10px] tabular-nums text-zinc-500">{formatTime(duration)}</span>
-          </div>
+    <aside className={`fixed inset-x-3 bottom-3 z-40 overflow-hidden rounded-2xl border border-pink-300/15 bg-[#090b12]/95 shadow-[0_24px_70px_rgba(0,0,0,.62),0_0_34px_rgba(236,72,153,.08)] backdrop-blur-2xl transition-all duration-300 sm:left-5 sm:right-auto sm:w-[370px] ${expanded?"":"sm:w-[350px]"}`} aria-label="Background music player">
+      {expanded && <div className="border-b border-white/[.08] p-4">
+        <div className="relative aspect-square overflow-hidden rounded-2xl border border-pink-300/15 bg-[radial-gradient(circle_at_50%_30%,rgba(236,72,153,.22),transparent_42%),#0d0c13]">
+          <Image src="/prestigious-city-reborn.png" alt="Prestigious City Reborn" fill className="object-cover" sizes="338px"/>
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent"/>
+          <div className="absolute inset-x-0 bottom-0 p-5"><p className="font-display text-2xl font-semibold">Prestlegacy</p><p className="mt-1 text-sm text-zinc-400">Prestigious City Reborn OST</p></div>
         </div>
-        <button type="button" onClick={toggleMute} className="grid size-9 shrink-0 place-items-center rounded-lg text-zinc-400 transition hover:bg-white/5 hover:text-pink-200" aria-label={muted ? "Unmute music" : "Mute music"}>{muted || volume === 0 ? <VolumeX size={17}/> : <Volume2 size={17}/>}</button>
-      </div>
-      <div className="mt-2 flex items-center gap-3 pl-14">
-        <span className="text-[10px] uppercase tracking-[.14em] text-zinc-600">Volume</span>
-        <input className="music-slider flex-1" type="range" min={0} max={1} step={0.01} value={muted ? 0 : volume} onChange={(event) => changeVolume(Number(event.target.value))} aria-label="Music volume"/>
+        <div className="mt-5">
+          <input className="music-slider w-full" type="range" min={0} max={duration || 0} step={0.1} value={Math.min(currentTime, duration || 0)} onChange={(event) => seek(Number(event.target.value))} aria-label="Track progress"/>
+          <div className="mt-2 flex justify-between text-[11px] tabular-nums text-zinc-500"><span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span></div>
+        </div>
+        <div className="mt-4 flex items-center justify-between px-1">
+          <button type="button" className="player-icon-button" aria-label="Shuffle"><Shuffle size={17}/></button>
+          <button type="button" onClick={restart} className="player-icon-button" aria-label="Restart track"><SkipBack size={19} fill="currentColor"/></button>
+          <button type="button" onClick={togglePlayback} className="grid size-14 place-items-center rounded-full bg-gradient-to-br from-pink-500 to-fuchsia-700 text-white shadow-[0_10px_30px_rgba(236,72,153,.3)] transition hover:scale-105" aria-label={playing ? "Pause Prestlegacy" : "Play Prestlegacy"}>{playing?<Pause size={21} fill="currentColor"/>:<Play className="ml-1" size={21} fill="currentColor"/>}</button>
+          <button type="button" onClick={restart} className="player-icon-button" aria-label="Replay track"><SkipForward size={19} fill="currentColor"/></button>
+          <button type="button" className="player-icon-button text-pink-300" aria-label="Repeat enabled"><Repeat2 size={18}/></button>
+        </div>
+        <div className="mt-5 flex items-center gap-3 border-t border-white/[.08] pt-4">
+          <button type="button" onClick={toggleMute} className="player-icon-button" aria-label={muted?"Unmute music":"Mute music"}>{muted||volume===0?<VolumeX size={17}/>:<Volume2 size={17}/>}</button>
+          <input className="music-slider min-w-0 flex-1" type="range" min={0} max={1} step={0.01} value={muted?0:volume} onChange={(event)=>changeVolume(Number(event.target.value))} aria-label="Music volume"/>
+          <span className="w-9 text-right text-xs tabular-nums text-zinc-500">{Math.round((muted?0:volume)*100)}%</span>
+          <ListMusic className="text-zinc-500" size={17}/>
+        </div>
+      </div>}
+      <div className="flex items-center gap-3 p-3">
+        <div className="relative size-12 shrink-0 overflow-hidden rounded-xl border border-pink-300/15 bg-[#18111d]"><Image src="/prestigious-city-reborn.png" alt="" fill className="object-cover" sizes="48px"/></div>
+        <button type="button" onClick={()=>setExpanded(!expanded)} className="min-w-0 flex-1 text-left"><p className="truncate text-sm font-semibold text-white">Prestlegacy</p><p className="mt-1 truncate text-xs text-zinc-500">Prestigious City Reborn OST</p></button>
+        <button type="button" onClick={togglePlayback} className="grid size-11 shrink-0 place-items-center rounded-full bg-pink-500 text-white shadow-[0_8px_25px_rgba(236,72,153,.24)] transition hover:bg-pink-400" aria-label={playing?"Pause Prestlegacy":"Play Prestlegacy"}>{playing?<Pause size={17} fill="currentColor"/>:<Play className="ml-0.5" size={17} fill="currentColor"/>}</button>
+        <button type="button" onClick={()=>setExpanded(!expanded)} className="player-icon-button" aria-expanded={expanded} aria-label={expanded?"Collapse music player":"Expand music player"}>{expanded?<ChevronDown size={18}/>:<ChevronUp size={18}/>}</button>
       </div>
     </aside>
   </>;
