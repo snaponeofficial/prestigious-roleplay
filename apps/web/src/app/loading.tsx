@@ -1,0 +1,1 @@
+import{LoaderCircle}from"lucide-react";export default function Loading(){return <main className="grid min-h-screen place-items-center bg-[#09090e]"><div className="text-center"><LoaderCircle className="mx-auto animate-spin text-pink-400" size={28}/><p className="mt-4 text-xs font-bold uppercase tracking-[.2em] text-zinc-600">Entering Prestigious City</p></div></main>}

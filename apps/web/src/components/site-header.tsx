@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useState, type ReactNode } from "react";
+import { MobileCityStatus } from "@/components/mobile-city-status";
 
 const cityLinks = [
   { label: "Server status", description: "Live population and uptime", href: "/server/status", icon: Radio },
@@ -50,7 +51,7 @@ function SiteHeaderContent() {
       </div>
       <button onClick={()=>setOpen(!open)} className="icon-button ml-auto xl:hidden" aria-expanded={open} aria-controls="mobile-navigation" aria-label={open?"Close navigation":"Open navigation"}>{open?<X/>:<Menu/>}</button>
     </div>
-    {open&&<div id="mobile-navigation" className="max-h-[calc(100vh-78px)] overflow-y-auto border-t border-white/[.08] bg-[#0b0a11]/98 px-4 py-5 shadow-2xl xl:hidden"><nav className="mx-auto grid max-w-3xl gap-5">
+    {open&&<div id="mobile-navigation" className="max-h-[calc(100vh-78px)] overflow-y-auto border-t border-white/[.08] bg-[#0b0a11]/98 px-4 py-5 shadow-2xl xl:hidden"><nav className="mx-auto grid max-w-3xl gap-5"><MobileCityStatus/>
       <MobileGroup title="Main"><MobileLink href="/" icon={<Home size={17}/>} close={()=>setOpen(false)}>Home</MobileLink><MobileLink href="/rules" icon={<ShieldCheck size={17}/>} close={()=>setOpen(false)}>RP Rules</MobileLink><MobileLink href="/donations" icon={<Landmark size={17}/>} close={()=>setOpen(false)}>Support the city</MobileLink></MobileGroup>
       <div className="grid gap-5 sm:grid-cols-2"><MobileGroup title="Discover">{cityLinks.map(item=><MobileLink key={item.href} href={item.href} icon={<item.icon size={17}/>} close={()=>setOpen(false)}>{item.label}</MobileLink>)}</MobileGroup><MobileGroup title="Community & updates">{[...communityLinks,...updateLinks].map(item=><MobileLink key={item.href} href={item.href} icon={<item.icon size={17}/>} close={()=>setOpen(false)}>{item.label}</MobileLink>)}</MobileGroup></div>
       <div className="grid grid-cols-2 gap-3 border-t border-white/10 pt-5"><a href={discordUrl} className="button button-secondary"><MessageCircle size={17}/>Discord</a><Link onClick={()=>setOpen(false)} href="/account" className="button button-primary"><UserRound size={17}/>My account</Link></div>
