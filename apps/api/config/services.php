@@ -39,6 +39,7 @@ return [
         'client_id' => env('DISCORD_CLIENT_ID'),
         'client_secret' => env('DISCORD_CLIENT_SECRET'),
         'redirect_uri' => env('DISCORD_REDIRECT_URI'),
+        'admin_redirect_uri' => env('DISCORD_ADMIN_REDIRECT_URI'),
         'bot_token' => env('DISCORD_BOT_TOKEN'),
         'guild_id' => env('DISCORD_GUILD_ID'),
         'require_guild_membership' => env('DISCORD_REQUIRE_GUILD_MEMBERSHIP', true),

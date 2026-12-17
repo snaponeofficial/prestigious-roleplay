@@ -59,6 +59,58 @@ class PhaseFourTest extends TestCase
         $this->assertStringNotContainsString('cdn.discordapp.com', $metadata);
     }
 
+    public function test_authorized_staff_can_create_an_admin_session_with_discord(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        config()->set('services.discord.client_id', 'client-id');
+        config()->set('services.discord.client_secret', 'client-secret');
+        config()->set('services.discord.admin_redirect_uri', 'http://localhost:3000/api/admin/auth/discord/callback');
+        config()->set('services.discord.guild_id', 'guild-1');
+        config()->set('services.discord.require_guild_membership', true);
+        config()->set('services.discord.role_map', ['staff-role' => 'content-manager']);
+        config()->set('integrations.fivem.identifier_pepper', 'identifier-pepper');
+        Http::fake([
+            'discord.com/api/oauth2/token' => Http::response(['access_token' => 'temporary-admin-token'], 200),
+            'discord.com/api/v10/users/@me' => Http::response(['id' => 'staff-123', 'username' => 'staff-member', 'global_name' => 'Staff Member'], 200),
+            'discord.com/api/v10/users/@me/guilds/guild-1/member' => Http::response(['roles' => ['staff-role']], 200),
+        ]);
+
+        $authorizationUrl = $this->getJson('/api/v1/auth/discord/redirect?purpose=admin')->assertOk()->json('data.authorization_url');
+        parse_str(parse_url($authorizationUrl, PHP_URL_QUERY), $query);
+        $this->assertSame('http://localhost:3000/api/admin/auth/discord/callback', $query['redirect_uri']);
+
+        $response = $this->postJson('/api/v1/auth/discord/callback', ['code' => 'valid-code', 'state' => $query['state']])
+            ->assertOk()
+            ->assertJsonPath('data.purpose', 'admin')
+            ->assertJsonPath('data.can_access_admin', true);
+
+        $this->withToken($response->json('data.token'))->getJson('/api/v1/admin/dashboard')->assertOk();
+    }
+
+    public function test_discord_admin_login_rejects_non_staff_members(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        config()->set('services.discord.client_id', 'client-id');
+        config()->set('services.discord.client_secret', 'client-secret');
+        config()->set('services.discord.admin_redirect_uri', 'http://localhost:3000/api/admin/auth/discord/callback');
+        config()->set('services.discord.guild_id', 'guild-1');
+        config()->set('services.discord.require_guild_membership', true);
+        config()->set('services.discord.role_map', ['citizen-role' => 'citizen']);
+        config()->set('integrations.fivem.identifier_pepper', 'identifier-pepper');
+        Http::fake([
+            'discord.com/api/oauth2/token' => Http::response(['access_token' => 'temporary-player-token'], 200),
+            'discord.com/api/v10/users/@me' => Http::response(['id' => 'citizen-123', 'username' => 'citizen-member', 'global_name' => 'Citizen Member'], 200),
+            'discord.com/api/v10/users/@me/guilds/guild-1/member' => Http::response(['roles' => ['citizen-role']], 200),
+        ]);
+
+        $authorizationUrl = $this->getJson('/api/v1/auth/discord/redirect?purpose=admin')->assertOk()->json('data.authorization_url');
+        parse_str(parse_url($authorizationUrl, PHP_URL_QUERY), $query);
+
+        $this->postJson('/api/v1/auth/discord/callback', ['code' => 'valid-code', 'state' => $query['state']])
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Your Discord roles do not grant administration access.');
+    }
+
     public function test_player_can_create_and_reply_to_their_private_support_ticket(): void
     {
         Queue::fake();

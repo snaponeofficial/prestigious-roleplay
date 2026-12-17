@@ -1,10 +1,11 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, ArrowUpRight, Bell, BookOpen, CircleDollarSign, FileText, LayoutDashboard, LoaderCircle, LogOut, Radio, Settings, ShieldCheck, TicketCheck, UserCog, Users, UsersRound } from "lucide-react";
+import { Activity, ArrowUpRight, Bell, BookOpen, CircleDollarSign, FileText, LayoutDashboard, LoaderCircle, LogOut, MessageCircle, Radio, Settings, ShieldCheck, TicketCheck, UserCog, Users, UsersRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import {useSearchParams} from "next/navigation";
+import { FormEvent, Suspense, useState } from "react";
 
 type DashboardData = { registered_players: number; online_players: number | null; open_tickets: number; published_announcements: number; draft_patch_notes: number; server_state: string; recent_activity: Array<{ id: number; action: string; created_at: string }> };
 
@@ -14,11 +15,16 @@ async function loadDashboard(): Promise<DashboardData> {
   return (await response.json()).data;
 }
 
-export default function AdminPage() {
+export default function AdminPage(){return <Suspense fallback={<div className="grid min-h-screen place-items-center bg-[#09090e]"><LoaderCircle className="animate-spin text-pink-400"/></div>}><AdminPageContent/></Suspense>}
+
+function AdminPageContent() {
   const client = useQueryClient();
+  const searchParams=useSearchParams();
   const dashboard = useQuery({ queryKey: ["admin-dashboard"], queryFn: loadDashboard, retry: false });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const discordResult=searchParams.get("discord");
+  const discordError=discordResult==="unauthorized"?"Your Discord account does not have an authorized Admin or Staff role.":discordResult==="unavailable"||discordResult==="failed"?"Discord sign-in is temporarily unavailable. You can still use email and password.":discordResult==="cancelled"?"Discord sign-in was cancelled.":"";
 
   async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError(""); setSubmitting(true);
@@ -31,7 +37,7 @@ export default function AdminPage() {
   async function logout() { await fetch("/api/admin/session", { method: "DELETE" }); client.setQueryData(["admin-dashboard"], undefined); await client.invalidateQueries({ queryKey: ["admin-dashboard"] }); }
 
   if (dashboard.isPending) return <div className="grid min-h-screen place-items-center bg-[#09090e]"><LoaderCircle className="animate-spin text-pink-400"/></div>;
-  if (dashboard.error?.message === "unauthenticated") return <AdminLogin onSubmit={login} submitting={submitting} error={error}/>;
+  if (dashboard.error?.message === "unauthenticated") return <AdminLogin onSubmit={login} submitting={submitting} error={error||discordError}/>;
   if (dashboard.isError || !dashboard.data) return <AdminLogin onSubmit={login} submitting={submitting} error="The API is unavailable. Start Laravel on port 8000 and try again."/>;
 
   const data = dashboard.data;
@@ -43,6 +49,6 @@ export default function AdminPage() {
   </main>;
 }
 
-function AdminLogin({onSubmit,submitting,error}:{onSubmit:(event:FormEvent<HTMLFormElement>)=>void;submitting:boolean;error:string}){return <main className="grid min-h-screen place-items-center bg-[radial-gradient(circle_at_50%_0%,#2a102a,#09090e_45%)] p-5"><form onSubmit={onSubmit} className="w-full max-w-md rounded-2xl border border-white/10 bg-[#13111b]/95 p-8 shadow-2xl"><div className="relative mx-auto h-24 w-36 overflow-hidden rounded-lg"><Image src="/prestigious-city-reborn.png" alt="Prestigious City Reborn" fill className="object-cover" sizes="144px"/></div><h1 className="mt-7 text-center font-display text-2xl font-semibold">Administration</h1><p className="mt-2 text-center text-sm text-zinc-500">Authorized staff access only</p><label className="mt-8 block text-sm text-zinc-400">Email<input name="email" type="email" required autoComplete="username" className="mt-2 w-full rounded-lg border border-white/10 bg-[#0b0a10] px-4 py-3 text-white outline-none focus:border-pink-500"/></label><label className="mt-4 block text-sm text-zinc-400">Password<input name="password" type="password" required autoComplete="current-password" className="mt-2 w-full rounded-lg border border-white/10 bg-[#0b0a10] px-4 py-3 text-white outline-none focus:border-pink-500"/></label>{error&&<p className="mt-4 text-sm text-red-400">{error}</p>}<button disabled={submitting} className="button button-primary mt-6 w-full">{submitting?<LoaderCircle className="animate-spin" size={18}/>:<ShieldCheck size={18}/>} Sign in securely</button></form></main>}
+function AdminLogin({onSubmit,submitting,error}:{onSubmit:(event:FormEvent<HTMLFormElement>)=>void;submitting:boolean;error:string}){return <main className="grid min-h-screen place-items-center bg-[radial-gradient(circle_at_50%_0%,#2a102a,#09090e_45%)] p-5"><div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#13111b]/95 p-8 shadow-2xl"><div className="relative mx-auto h-24 w-36 overflow-hidden rounded-lg"><Image src="/prestigious-city-reborn.png" alt="Prestigious City Reborn" fill className="object-cover" sizes="144px"/></div><h1 className="mt-7 text-center font-display text-2xl font-semibold">Administration</h1><p className="mt-2 text-center text-sm text-zinc-500">Authorized staff access only</p><Link href="/api/admin/auth/discord/start" prefetch={false} className="mt-8 flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-[#5865f2]/45 bg-[#5865f2] px-4 font-bold text-white shadow-[0_12px_35px_rgba(88,101,242,.22)] transition hover:-translate-y-0.5 hover:bg-[#6875f5] hover:shadow-[0_16px_45px_rgba(88,101,242,.32)]"><MessageCircle size={19}/>Continue with Discord</Link><div className="my-6 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[.18em] text-zinc-700"><span className="h-px flex-1 bg-white/10"/>or use staff credentials<span className="h-px flex-1 bg-white/10"/></div><form onSubmit={onSubmit}><label className="block text-sm text-zinc-400">Email<input name="email" type="email" required autoComplete="username" className="mt-2 w-full rounded-lg border border-white/10 bg-[#0b0a10] px-4 py-3 text-white outline-none focus:border-pink-500"/></label><label className="mt-4 block text-sm text-zinc-400">Password<input name="password" type="password" required autoComplete="current-password" className="mt-2 w-full rounded-lg border border-white/10 bg-[#0b0a10] px-4 py-3 text-white outline-none focus:border-pink-500"/></label>{error&&<p className="mt-4 rounded-lg border border-red-400/15 bg-red-400/[.06] p-3 text-sm leading-5 text-red-300">{error}</p>}<button disabled={submitting} className="button button-primary mt-6 w-full">{submitting?<LoaderCircle className="animate-spin" size={18}/>:<ShieldCheck size={18}/>} Sign in with email</button></form><p className="mt-5 text-center text-[11px] leading-5 text-zinc-600">Discord access is granted only after your server roles are verified.</p></div></main>}
 function AdminLink({icon:Icon,label,active=false,href}:{icon:typeof LayoutDashboard;label:string;active?:boolean;href?:string}){const className=`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm ${active?"bg-pink-500/10 text-pink-300":href?"text-zinc-500 hover:bg-white/5 hover:text-zinc-300":"text-zinc-600"}`;return href?<Link className={className} href={href}><Icon size={17}/>{label}</Link>:<span className={className}><Icon size={17}/>{label}</span>}
 function QuickLink({href,label}:{href:string;label:string}){return <Link href={href} className="flex items-center justify-between rounded-lg border border-white/[.07] bg-white/[.025] px-4 py-3 text-sm font-semibold text-zinc-300 transition hover:border-pink-400/25 hover:text-pink-200">{label}<ArrowUpRight size={15}/></Link>}

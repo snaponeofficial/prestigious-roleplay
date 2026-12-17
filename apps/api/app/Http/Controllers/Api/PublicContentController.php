@@ -21,6 +21,8 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class PublicContentController extends Controller
 {
+    private const PUBLIC_COMMUNITY_ROLES = ['citizen', 'donator', 'bronze-tier', 'gold-tier', 'platinum-tier', 'business-owner'];
+
     public function serverStatus(): JsonResponse
     {
         $status = ServerStatus::query()->latest('last_heartbeat_at')->first();
@@ -94,6 +96,7 @@ class PublicContentController extends Controller
     {
         abort_unless($character->is_public, 404);
         $character->loadExists(['sessions as is_online' => fn ($query) => $query->active()]);
+        $character->load(['user.roles' => fn ($query) => $query->whereIn('slug', self::PUBLIC_COMMUNITY_ROLES)]);
 
         return response()->json(['data' => [
             'id' => $character->id,
@@ -107,6 +110,7 @@ class PublicContentController extends Controller
             'first_seen_at' => $character->first_seen_at,
             'last_active_at' => $character->last_active_at,
             'profile_synced_at' => $character->profile_synced_at,
+            'community_badges' => $character->user?->roles->map(fn ($role) => ['name' => $role->name, 'slug' => $role->slug])->values() ?? [],
             'ranks' => [
                 'playtime' => $this->publicRankFor($character, 'playtime_seconds'),
                 'kills' => $this->publicRankFor($character, 'kills'),

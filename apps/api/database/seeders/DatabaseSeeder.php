@@ -42,6 +42,12 @@ class DatabaseSeeder extends Seeder
             'finance-staff' => ['dashboard.view'],
             'content-manager' => ['dashboard.view', 'announcements.manage', 'patch-notes.manage', 'rules.manage', 'staff.manage'],
             'player' => [],
+            'citizen' => [],
+            'donator' => [],
+            'bronze-tier' => [],
+            'gold-tier' => [],
+            'platinum-tier' => [],
+            'business-owner' => [],
         ];
 
         foreach ($roleMap as $slug => $grants) {

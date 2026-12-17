@@ -90,6 +90,7 @@ Create a Discord application, then set its OAuth redirect to `http://localhost:3
 DISCORD_CLIENT_ID=
 DISCORD_CLIENT_SECRET=
 DISCORD_REDIRECT_URI=http://localhost:3000/api/auth/discord/callback
+DISCORD_ADMIN_REDIRECT_URI=http://localhost:3000/api/admin/auth/discord/callback
 DISCORD_BOT_TOKEN=
 DISCORD_GUILD_ID=
 DISCORD_REQUIRE_GUILD_MEMBERSHIP=true
@@ -98,6 +99,8 @@ DISCORD_ROLE_MAP={"discord-role-id":"moderator"}
 ```
 
 `DISCORD_ROLE_MAP` maps Discord role IDs to existing application role slugs such as `management`, `administrator`, `moderator`, or `support-staff`. Leave it as `{}` to disable role synchronization. The bot token and OAuth secret remain server-side only.
+
+Add both redirect URIs to the Discord application's OAuth2 settings. The player callback creates a private player session; the admin callback only creates an eight-hour administration session when a synchronized Discord role grants `dashboard.view`.
 
 When a player joins FiveM with Discord running, the signed server resource synchronizes the server-observed Discord identifier. Signing in at `/account` then finds matching characters automatically; no link command or browser-supplied identifier is used. The integration automatically captures the GTA ped portrait used by profile interfaces and uses it for website character avatars; Discord avatars are not used.
 

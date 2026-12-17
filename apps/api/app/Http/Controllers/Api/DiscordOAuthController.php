@@ -20,13 +20,14 @@ class DiscordOAuthController extends Controller
 {
     public function redirect(Request $request): JsonResponse
     {
-        $request->validate(['return_url' => ['nullable', 'url', 'max:500']]);
-        $this->assertConfigured();
+        $data = $request->validate(['purpose' => ['nullable', 'in:player,admin']]);
+        $purpose = $data['purpose'] ?? 'player';
+        $this->assertConfigured($purpose);
         $state = Str::random(64);
-        Cache::put($this->stateKey($state), true, now()->addMinutes(10));
+        Cache::put($this->stateKey($state), $purpose, now()->addMinutes(10));
         $query = http_build_query([
             'client_id' => config('services.discord.client_id'),
-            'redirect_uri' => config('services.discord.redirect_uri'),
+            'redirect_uri' => $this->redirectUri($purpose),
             'response_type' => 'code',
             'scope' => 'identify guilds.members.read',
             'state' => $state,
@@ -38,15 +39,16 @@ class DiscordOAuthController extends Controller
     public function callback(Request $request): JsonResponse
     {
         $data = $request->validate(['code' => ['required', 'string', 'max:500'], 'state' => ['required', 'string', 'size:64']]);
-        $this->assertConfigured();
-        abort_unless(Cache::pull($this->stateKey($data['state'])), 419, 'The Discord authorization session has expired.');
+        $purpose = Cache::pull($this->stateKey($data['state']));
+        abort_unless(in_array($purpose, ['player', 'admin'], true), 419, 'The Discord authorization session has expired.');
+        $this->assertConfigured($purpose);
 
         $tokenResponse = Http::asForm()->acceptJson()->post('https://discord.com/api/oauth2/token', [
             'client_id' => config('services.discord.client_id'),
             'client_secret' => config('services.discord.client_secret'),
             'grant_type' => 'authorization_code',
             'code' => $data['code'],
-            'redirect_uri' => config('services.discord.redirect_uri'),
+            'redirect_uri' => $this->redirectUri($purpose),
         ]);
         abort_unless($tokenResponse->successful(), 502, 'Discord rejected the authorization exchange.');
         $accessToken = $tokenResponse->json('access_token');
@@ -97,9 +99,11 @@ class DiscordOAuthController extends Controller
             return $user;
         });
 
-        $token = $user->createToken('discord-web', ['player'])->plainTextToken;
+        $canAccessAdmin = $user->roles()->whereHas('permissions', fn ($query) => $query->where('slug', 'dashboard.view'))->exists();
+        abort_if($purpose === 'admin' && ! $canAccessAdmin, 403, 'Your Discord roles do not grant administration access.');
+        $token = $user->createToken($purpose === 'admin' ? 'discord-admin' : 'discord-web', [$purpose === 'admin' ? 'admin' : 'player'])->plainTextToken;
 
-        return response()->json(['data' => ['user' => $user->load('playerProfile'), 'token' => $token]]);
+        return response()->json(['data' => ['user' => $user->load(['playerProfile', 'roles:id,name,slug']), 'token' => $token, 'purpose' => $purpose, 'can_access_admin' => $canAccessAdmin]]);
     }
 
     private function discord(string $accessToken): PendingRequest
@@ -112,9 +116,14 @@ class DiscordOAuthController extends Controller
         return 'discord-oauth-state:'.hash('sha256', $state);
     }
 
-    private function assertConfigured(): void
+    private function assertConfigured(string $purpose): void
     {
-        abort_unless(config('services.discord.client_id') && config('services.discord.client_secret') && config('services.discord.redirect_uri'), 503, 'Discord authentication is not configured.');
+        abort_unless(config('services.discord.client_id') && config('services.discord.client_secret') && $this->redirectUri($purpose), 503, 'Discord authentication is not configured.');
+    }
+
+    private function redirectUri(string $purpose): ?string
+    {
+        return $purpose === 'admin' ? config('services.discord.admin_redirect_uri') : config('services.discord.redirect_uri');
     }
 
     private function privateHash(string $value): string
