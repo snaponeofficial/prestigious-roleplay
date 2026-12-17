@@ -1,0 +1,20 @@
+"use client";
+
+import {useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
+import {Bell,CheckCheck,LoaderCircle} from "lucide-react";
+import Link from "next/link";
+import {useState} from "react";
+
+type Notice={id:number;type:string;title:string;message:string;action_url:string|null;read_at:string|null;created_at:string};
+type Feed={items:Notice[];unread:number};
+
+async function load():Promise<Feed|null>{const response=await fetch("/api/player/notifications",{cache:"no-store"});if(response.status===401)return null;if(!response.ok)throw new Error("Notifications unavailable");return(await response.json()).data}
+
+export function SiteNotifications(){
+  const[open,setOpen]=useState(false);const client=useQueryClient();const query=useQuery({queryKey:["player-notifications"],queryFn:load,retry:false,refetchInterval:60_000});
+  const read=useMutation({mutationFn:async(ids?:number[])=>{const response=await fetch("/api/player/notifications",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(ids?{notification_ids:ids}:{})});if(!response.ok)throw new Error("Unable to update notifications")},onSuccess:()=>client.invalidateQueries({queryKey:["player-notifications"]})});
+  if(!query.data)return null;const feed=query.data;
+  return <div className="relative"><button type="button" onClick={()=>setOpen(value=>!value)} className="icon-button relative" aria-label={`${feed.unread} unread notifications`} aria-expanded={open}><Bell size={18}/>{feed.unread>0&&<span className="absolute -right-1 -top-1 grid min-w-4.5 place-items-center rounded-full bg-pink-500 px-1 text-[9px] font-black leading-[18px] text-white shadow-[0_0_14px_rgba(236,72,153,.7)]">{Math.min(feed.unread,99)}</span>}</button>{open&&<div className="absolute right-0 top-full z-50 mt-3 w-[min(92vw,390px)] overflow-hidden rounded-2xl border border-white/10 bg-[#111019]/98 shadow-[0_28px_90px_rgba(0,0,0,.7)] backdrop-blur-2xl"><header className="flex items-center justify-between border-b border-white/[.08] p-4"><div><p className="font-display font-semibold">City notifications</p><p className="mt-0.5 text-[11px] text-zinc-600">{feed.unread?`${feed.unread} unread updates`:"You are all caught up"}</p></div>{feed.unread>0&&<button onClick={()=>read.mutate(undefined)} disabled={read.isPending} className="flex items-center gap-1.5 text-xs font-bold text-pink-300">{read.isPending?<LoaderCircle className="animate-spin" size={13}/>:<CheckCheck size={14}/>}Mark all read</button>}</header><div className="max-h-[430px] overflow-y-auto">{feed.items.length?feed.items.slice(0,12).map(item=><div key={item.id} className={`border-b border-white/[.06] p-4 last:border-0 ${item.read_at?"opacity-55":"bg-pink-500/[.035]"}`}><div className="flex gap-3"><span className={`mt-1 size-2 shrink-0 rounded-full ${item.read_at?"bg-zinc-700":"bg-pink-400 shadow-[0_0_10px_#ec4899]"}`}/><div className="min-w-0 flex-1"><p className="text-sm font-semibold text-zinc-100">{item.title}</p><p className="mt-1 text-xs leading-5 text-zinc-500">{item.message}</p><div className="mt-2 flex items-center justify-between"><span className="text-[10px] text-zinc-700">{time(item.created_at)}</span><div className="flex gap-3">{!item.read_at&&<button onClick={()=>read.mutate([item.id])} className="text-[10px] font-bold text-zinc-500 hover:text-pink-300">Mark read</button>}{item.action_url&&<Link href={item.action_url} onClick={()=>{setOpen(false);if(!item.read_at)read.mutate([item.id])}} className="text-[10px] font-bold text-pink-300">Open →</Link>}</div></div></div></div></div>):<div className="grid min-h-40 place-items-center text-sm text-zinc-600">No notifications yet.</div>}</div><Link href="/account" onClick={()=>setOpen(false)} className="block border-t border-white/[.08] p-3 text-center text-xs font-bold text-zinc-400 hover:text-pink-300">View player account</Link></div>}</div>;
+}
+
+function time(value:string){return new Date(value).toLocaleString("en-PH",{timeZone:"Asia/Manila",dateStyle:"medium",timeStyle:"short"})}

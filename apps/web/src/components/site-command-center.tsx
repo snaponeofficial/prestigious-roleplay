@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, Gamepad2, HeartHandshake, Home, Newspaper, Radio, Search, ShieldCheck, Trophy, UserRound, UsersRound, X, type LucideIcon } from "lucide-react";
+import { BookOpen, Camera, Gamepad2, HeartHandshake, Home, Newspaper, Radio, Search, ShieldCheck, Sparkles, Trophy, UserRound, UsersRound, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -18,6 +18,7 @@ const destinations: Destination[] = [
   { label: "RP rules", description: "Read the official city standards", href: "/rules", icon: BookOpen, keywords: "guidelines roleplay combat" },
   { label: "Announcements", description: "Official bulletins and city news", href: "/announcements", icon: Newspaper, keywords: "updates news bulletin" },
   { label: "Community", description: "Events, organizations and staff", href: "/community", icon: ShieldCheck, keywords: "events staff applications organizations" },
+  { label: "City gallery", description: "Community photos, videos and stories", href: "/community/gallery", icon: Camera, keywords: "media screenshots clips photos" },
   { label: "Support the city", description: "Browse official donation packages", href: "/donations", icon: HeartHandshake, keywords: "store vip package donation" },
   { label: "My account", description: "Characters, notifications and privacy", href: "/account", icon: UserRound, keywords: "profile login discord privacy" },
 ];
@@ -82,7 +83,7 @@ export function SiteCommandCenter() {
         <div className="flex items-center gap-3 border-b border-white/10 p-4 sm:p-5"><Search className="shrink-0 text-pink-400" size={20}/><input ref={inputRef} value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && results[0]) go(results[0].href); }} className="min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-zinc-600" placeholder="Search the city…"/><kbd className="hidden rounded-md border border-white/10 bg-white/[.04] px-2 py-1 text-[10px] text-zinc-500 sm:block">ESC</kbd><button onClick={() => setOpen(false)} className="icon-button sm:hidden" aria-label="Close search"><X size={17}/></button></div>
         <div className="flex items-center justify-between border-b border-white/[.07] bg-black/15 px-5 py-3 text-xs text-zinc-500"><span className="flex items-center gap-2"><i className={`size-2 rounded-full ${live?"bg-emerald-400":"bg-amber-300"}`}/>{live?`${status.data?.players_online ?? 0} / ${status.data?.max_players ?? "—"} citizens online`:"City connection unavailable"}</span><a href={fivemConnectUrl} className="font-bold text-pink-300">Launch FiveM</a></div>
         <div className="max-h-[55vh] overflow-y-auto p-2">{results.length ? results.map(({ label, description, href, icon: Icon }) => <button key={href} onClick={() => go(href)} className="group flex w-full items-center gap-4 rounded-2xl p-3 text-left transition hover:bg-pink-500/[.08] sm:p-4"><span className="grid size-11 shrink-0 place-items-center rounded-xl border border-pink-400/15 bg-pink-500/[.07] text-pink-300"><Icon size={19}/></span><span className="min-w-0 flex-1"><b className="block text-sm text-zinc-100">{label}</b><small className="mt-1 block truncate text-xs text-zinc-500">{description}</small></span><span className="text-zinc-700 transition group-hover:text-pink-300">↗</span></button>) : <div className="grid min-h-48 place-items-center text-sm text-zinc-600">No city destination matches “{search}”.</div>}</div>
-        <div className="flex items-center justify-between border-t border-white/[.07] px-5 py-3 text-[10px] uppercase tracking-[.14em] text-zinc-700"><span>Prestigious City navigation</span><span>Press Enter to open</span></div>
+        <div className="flex items-center justify-between border-t border-white/[.07] px-5 py-3 text-[10px] uppercase tracking-[.14em] text-zinc-700"><button type="button" onClick={()=>window.dispatchEvent(new Event("pcr:toggle-effects"))} className="flex items-center gap-1.5 transition hover:text-pink-300"><Sparkles size={12}/>Toggle effects</button><span>Press Enter to open</span></div>
       </div>
     </div>}
   </>;

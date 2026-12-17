@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Character;
+use App\Models\CommunityMedia;
 use App\Models\CommunitySurvey;
 use App\Models\Permission;
+use App\Models\PlayerNotification;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -57,5 +59,49 @@ class PlayerCommunitySystemsTest extends TestCase
         Sanctum::actingAs(User::factory()->create(), ['player']);
         $this->postJson("/api/v1/community/surveys/{$survey->id}/vote", ['option_id' => $survey->options->first()->id])->assertOk();
         $this->getJson('/api/v1/community/surveys')->assertOk()->assertJsonPath('data.0.votes_count', 1);
+    }
+
+    public function test_player_can_submit_media_and_admin_can_approve_it(): void
+    {
+        $player = User::factory()->create();
+        Sanctum::actingAs($player, ['player']);
+        $mediaId = $this->postJson('/api/v1/community/media', [
+            'title' => 'City car meet',
+            'caption' => 'A community night in the city.',
+            'media_type' => 'image',
+            'media_url' => 'https://images.example.com/car-meet.jpg',
+        ])->assertCreated()->assertJsonPath('data.status', 'pending')->json('data.id');
+
+        $this->getJson('/api/v1/community/media')->assertOk()->assertJsonCount(0, 'data');
+
+        $permission = Permission::query()->firstOrCreate(['slug' => 'community.manage'], ['name' => 'Manage community']);
+        $role = Role::query()->create(['slug' => 'media-manager', 'name' => 'Media manager']);
+        $role->permissions()->attach($permission);
+        $admin = User::factory()->create();
+        $admin->roles()->attach($role);
+        Sanctum::actingAs($admin);
+        $this->patchJson("/api/v1/admin/community/media/{$mediaId}", ['status' => 'approved', 'is_featured' => true])
+            ->assertOk()->assertJsonPath('data.is_featured', true);
+
+        $this->getJson('/api/v1/community/media')->assertOk()->assertJsonPath('data.0.title', 'City car meet');
+        $this->assertDatabaseHas('player_notifications', ['user_id' => $player->id, 'type' => 'gallery']);
+        $this->assertSame('approved', CommunityMedia::query()->findOrFail($mediaId)->status);
+    }
+
+    public function test_player_can_read_selected_notifications(): void
+    {
+        $user = User::factory()->create();
+        $first = $user->communityMedia()->create([
+            'title' => 'Pending photo', 'media_type' => 'image', 'media_url' => 'https://images.example.com/photo.jpg', 'status' => 'pending',
+        ]);
+        unset($first);
+        $noticeA = PlayerNotification::query()->create(['user_id' => $user->id, 'title' => 'First', 'message' => 'One']);
+        $noticeB = PlayerNotification::query()->create(['user_id' => $user->id, 'title' => 'Second', 'message' => 'Two']);
+        Sanctum::actingAs($user, ['player']);
+
+        $this->postJson('/api/v1/account/notifications/read', ['notification_ids' => [$noticeA->id]])->assertOk();
+        $this->assertNotNull($noticeA->fresh()->read_at);
+        $this->assertNull($noticeB->fresh()->read_at);
+        $this->getJson('/api/v1/account/notifications')->assertOk()->assertJsonPath('data.unread', 1);
     }
 }

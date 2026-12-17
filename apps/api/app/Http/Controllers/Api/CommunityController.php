@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\CommunityApplication;
 use App\Models\CommunityEvent;
+use App\Models\CommunityMedia;
 use App\Models\CommunityOrganization;
 use App\Models\CommunitySurvey;
 use App\Models\CommunitySurveyOption;
@@ -55,6 +56,34 @@ class CommunityController extends Controller
             ->get();
 
         return response()->json(['data' => $items]);
+    }
+
+    public function media(Request $request): JsonResponse
+    {
+        $type = $request->validate(['type' => ['nullable', Rule::in(['image', 'video'])]])['type'] ?? null;
+        $items = CommunityMedia::query()
+            ->where('status', 'approved')
+            ->when($type, fn ($query) => $query->where('media_type', $type))
+            ->with('submitter:id,name')
+            ->orderByDesc('is_featured')
+            ->latest('reviewed_at')
+            ->paginate(24);
+
+        return response()->json($items);
+    }
+
+    public function submitMedia(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:160'],
+            'caption' => ['nullable', 'string', 'max:1500'],
+            'media_type' => ['required', Rule::in(['image', 'video'])],
+            'media_url' => ['required', 'url:https', 'max:2048'],
+            'thumbnail_url' => ['nullable', 'url:https', 'max:2048'],
+        ]);
+        $item = CommunityMedia::query()->create([...$data, 'user_id' => $request->user()->id, 'status' => 'pending']);
+
+        return response()->json(['data' => $item, 'message' => 'Your media was submitted for staff review.'], 201);
     }
 
     public function applications(Request $request): JsonResponse

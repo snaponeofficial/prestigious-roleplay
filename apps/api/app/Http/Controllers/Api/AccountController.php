@@ -14,6 +14,7 @@ class AccountController extends Controller
     {
         $user = $request->user()->load([
             'playerProfile',
+            'roles:id,name,slug',
             'linkedAccounts' => fn ($query) => $query->where('provider', 'discord'),
             'characters' => fn ($query) => $query
                 ->withExists(['sessions as is_online' => fn ($session) => $session->active()])
@@ -21,6 +22,8 @@ class AccountController extends Controller
                 ->orderByDesc('is_online')
                 ->latest('last_active_at'),
         ]);
+
+        $discord = $user->linkedAccounts->first();
 
         return response()->json(['data' => [
             'id' => $user->id,
@@ -30,6 +33,12 @@ class AccountController extends Controller
                 'avatar_url' => $user->playerProfile->avatar_url,
             ] : null,
             'discord_verified' => $user->linkedAccounts->isNotEmpty(),
+            'discord' => $discord ? [
+                'username' => $discord->metadata['global_name'] ?? $discord->metadata['username'] ?? null,
+                'verified_at' => $discord->verified_at,
+                'guild_role_count' => count($discord->metadata['guild_roles'] ?? []),
+                'website_roles' => $user->roles->map(fn ($role) => ['name' => $role->name, 'slug' => $role->slug])->values(),
+            ] : null,
             'characters' => $user->characters->map(fn (Character $character) => [
                 'id' => $character->id,
                 'character_name' => trim($character->first_name.' '.$character->last_name),
@@ -84,9 +93,25 @@ class AccountController extends Controller
 
     public function readNotifications(Request $request): JsonResponse
     {
-        PlayerNotification::query()->where('user_id', $request->user()->id)->whereNull('read_at')->update(['read_at' => now()]);
+        $data = $request->validate(['notification_ids' => ['nullable', 'array', 'max:100'], 'notification_ids.*' => ['integer', 'distinct']]);
+        PlayerNotification::query()
+            ->where('user_id', $request->user()->id)
+            ->whereNull('read_at')
+            ->when($data['notification_ids'] ?? null, fn ($query, $ids) => $query->whereIn('id', $ids))
+            ->update(['read_at' => now()]);
 
         return response()->json(['message' => 'Notifications marked as read.']);
+    }
+
+    public function notifications(Request $request): JsonResponse
+    {
+        $items = PlayerNotification::query()->where('user_id', $request->user()->id)->latest()->limit(40)->get();
+        $unread = PlayerNotification::query()->where('user_id', $request->user()->id)->whereNull('read_at')->count();
+
+        return response()->json(['data' => [
+            'items' => $items,
+            'unread' => $unread,
+        ]]);
     }
 
     private function rankFor(Character $character, string $metric): ?array

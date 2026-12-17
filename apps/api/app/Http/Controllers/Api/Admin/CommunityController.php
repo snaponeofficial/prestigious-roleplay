@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\CommunityApplication;
 use App\Models\CommunityEvent;
+use App\Models\CommunityMedia;
 use App\Models\CommunityOrganization;
 use App\Models\CommunitySurvey;
 use App\Models\PlayerNotification;
@@ -22,6 +23,7 @@ class CommunityController extends Controller
             'events' => CommunityEvent::query()->orderByDesc('starts_at')->get(),
             'organizations' => CommunityOrganization::query()->orderBy('sort_order')->orderBy('name')->get(),
             'surveys' => CommunitySurvey::query()->with(['options' => fn ($query) => $query->withCount('votes')])->withCount('votes')->latest()->get(),
+            'media' => CommunityMedia::query()->with('submitter:id,name')->latest()->limit(150)->get(),
         ]]);
     }
 
@@ -121,6 +123,34 @@ class CommunityController extends Controller
     public function destroySurvey(CommunitySurvey $survey): JsonResponse
     {
         $survey->delete();
+
+        return response()->json([], 204);
+    }
+
+    public function reviewMedia(Request $request, CommunityMedia $media): JsonResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', Rule::in(['pending', 'approved', 'rejected'])],
+            'is_featured' => ['required', 'boolean'],
+        ]);
+        $previousStatus = $media->status;
+        $media->update([...$data, 'reviewed_by' => $request->user()->id, 'reviewed_at' => now()]);
+        if ($media->user_id && $previousStatus !== $media->status) {
+            PlayerNotification::query()->create([
+                'user_id' => $media->user_id,
+                'type' => 'gallery',
+                'title' => 'Gallery submission '.($media->status === 'approved' ? 'approved' : $media->status),
+                'message' => $media->status === 'approved' ? 'Your community media is now visible in the city gallery.' : 'Your community media review is complete.',
+                'action_url' => '/community/gallery',
+            ]);
+        }
+
+        return response()->json(['data' => $media->fresh()->load('submitter:id,name')]);
+    }
+
+    public function destroyMedia(CommunityMedia $media): JsonResponse
+    {
+        $media->delete();
 
         return response()->json([], 204);
     }

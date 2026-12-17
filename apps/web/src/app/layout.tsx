@@ -4,6 +4,7 @@ import "./globals.css";
 import { Providers } from "./providers";
 import { CityMusicPlayer } from "@/components/city-music-player";
 import { SiteCommandCenter } from "@/components/site-command-center";
+import { PremiumEffects } from "@/components/premium-effects";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en-PH" className="h-full antialiased">
-      <body className="min-h-full flex flex-col pb-20 md:pb-0"><Providers>{children}<Suspense fallback={null}><CityMusicPlayer/><SiteCommandCenter/></Suspense></Providers></body>
+      <body className="min-h-full flex flex-col pb-20 md:pb-0"><Providers>{children}<Suspense fallback={null}><PremiumEffects/><CityMusicPlayer/><SiteCommandCenter/></Suspense></Providers></body>
     </html>
   );
 }

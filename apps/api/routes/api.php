@@ -45,6 +45,7 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/community/organizations', [CommunityController::class, 'organizations']);
     Route::get('/community/organizations/{organization:slug}', [CommunityController::class, 'organization']);
     Route::get('/community/surveys', [CommunityController::class, 'surveys']);
+    Route::get('/community/media', [CommunityController::class, 'media']);
     Route::get('/character-avatars/{filename}', [PublicContentController::class, 'characterAvatar'])->where('filename', '[a-f0-9]{32}\.(png|jpg)');
 
     Route::middleware('auth:sanctum')->group(function (): void {
@@ -53,9 +54,11 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/account', [AccountController::class, 'show']);
         Route::patch('/account/characters/{character}/privacy', [AccountController::class, 'updatePrivacy']);
         Route::post('/account/notifications/read', [AccountController::class, 'readNotifications']);
+        Route::get('/account/notifications', [AccountController::class, 'notifications']);
         Route::get('/community/applications', [CommunityController::class, 'applications']);
         Route::post('/community/applications', [CommunityController::class, 'apply'])->middleware('throttle:5,1');
         Route::post('/community/surveys/{survey}/vote', [CommunityController::class, 'vote'])->middleware('throttle:20,1');
+        Route::post('/community/media', [CommunityController::class, 'submitMedia'])->middleware('throttle:5,1');
         Route::get('/support-tickets', [SupportTicketController::class, 'index']);
         Route::post('/support-tickets', [SupportTicketController::class, 'store'])->middleware('throttle:10,1');
         Route::get('/support-tickets/{ticket}', [SupportTicketController::class, 'show']);
@@ -106,6 +109,8 @@ Route::prefix('v1')->group(function (): void {
                 Route::post('/surveys', [AdminCommunityController::class, 'storeSurvey']);
                 Route::put('/surveys/{survey}', [AdminCommunityController::class, 'updateSurvey']);
                 Route::delete('/surveys/{survey}', [AdminCommunityController::class, 'destroySurvey']);
+                Route::patch('/media/{media}', [AdminCommunityController::class, 'reviewMedia']);
+                Route::delete('/media/{media}', [AdminCommunityController::class, 'destroyMedia']);
             });
             Route::middleware(['permission:finance.manage', 'finance.admin'])->prefix('finance')->group(function (): void {
                 Route::get('/', [FinanceController::class, 'index']);

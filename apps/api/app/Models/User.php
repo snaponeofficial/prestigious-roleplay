@@ -51,6 +51,11 @@ class User extends Authenticatable
         return $this->hasMany(SupportTicket::class);
     }
 
+    public function communityMedia(): HasMany
+    {
+        return $this->hasMany(CommunityMedia::class);
+    }
+
     public function hasPermission(string $permission): bool
     {
         return $this->roles()

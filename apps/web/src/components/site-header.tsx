@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useState, type ReactNode } from "react";
 import { MobileCityStatus } from "@/components/mobile-city-status";
 import { fivemConnectUrl } from "@/lib/site-links";
+import { SiteNotifications } from "@/components/site-notifications";
 
 const cityLinks = [
   { label: "Server status", description: "Live population and uptime", href: "/server/status", icon: Radio },
@@ -16,6 +17,7 @@ const cityLinks = [
 const communityLinks = [
   { label: "Community hub", description: "Everything happening in PCR", href: "/community", icon: UsersRound },
   { label: "Events & applications", description: "Get involved in the city", href: "/community/events", icon: Landmark },
+  { label: "City gallery", description: "Community photos, clips and stories", href: "/community/gallery", icon: Newspaper },
   { label: "Staff team", description: "Meet the people behind PCR", href: "/community/staff", icon: ShieldCheck },
 ] as const;
 const updateLinks = [
@@ -49,6 +51,7 @@ function SiteHeaderContent() {
         <a href={discordUrl} className="button button-quiet hidden 2xl:inline-flex"><MessageCircle size={17}/>Discord</a>
         <button type="button" onClick={()=>window.dispatchEvent(new Event("pcr:open-command-center"))} className="icon-button" aria-label="Search website" title="Search · ⌘K"><Search size={18}/></button>
         <a href={fivemConnectUrl} className="button button-primary button-small"><Gamepad2 size={17}/>Play now</a>
+        <SiteNotifications/>
         <Link href="/account" className={`icon-button ${pathname.startsWith("/account")?"!border-pink-400/50 !bg-pink-500/10 !text-pink-300":""}`} aria-label="Player account"><UserRound size={18}/></Link>
       </div>
       <button onClick={()=>setOpen(!open)} className="icon-button ml-auto xl:hidden" aria-expanded={open} aria-controls="mobile-navigation" aria-label={open?"Close navigation":"Open navigation"}>{open?<X/>:<Menu/>}</button>
