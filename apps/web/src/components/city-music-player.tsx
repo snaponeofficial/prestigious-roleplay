@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 const TRACK_URL = "/audio/prestlegacy.mp3";
 const DEFAULT_VOLUME = 0.5;
 const VOLUME_STORAGE_KEY = "pcr-music-volume-v2";
+const PLAYBACK_STORAGE_KEY = "pcr-music-playback-v1";
 
 export function CityMusicPlayer() {
   const pathname = usePathname();
@@ -29,6 +30,12 @@ export function CityMusicPlayer() {
     const nextVolume = Number.isFinite(savedVolume) && savedVolume >= 0 && savedVolume <= 1 ? savedVolume : DEFAULT_VOLUME;
     setVolume(nextVolume);
     audio.volume = nextVolume;
+    const savedPlayback = window.localStorage.getItem(PLAYBACK_STORAGE_KEY);
+
+    if (savedPlayback === "paused") {
+      autoStartPending.current = false;
+      return;
+    }
 
     const unlockAudio = () => {
       if (!autoStartPending.current || pathname.startsWith("/admin")) return;
@@ -72,10 +79,12 @@ export function CityMusicPlayer() {
     if (!audio) return;
     autoStartPending.current = false;
     if (audio.paused) {
+      window.localStorage.setItem(PLAYBACK_STORAGE_KEY, "playing");
       void audio.play().then(() => setPlaying(true));
     } else {
       audio.pause();
       setPlaying(false);
+      window.localStorage.setItem(PLAYBACK_STORAGE_KEY, "paused");
     }
   }
 
@@ -108,7 +117,10 @@ export function CityMusicPlayer() {
     if (!audio) return;
     audio.currentTime = 0;
     setCurrentTime(0);
-    if (audio.paused) void audio.play();
+    if (audio.paused) {
+      window.localStorage.setItem(PLAYBACK_STORAGE_KEY, "playing");
+      void audio.play();
+    }
   }
 
   return <>
@@ -124,7 +136,7 @@ export function CityMusicPlayer() {
       onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
       onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
     />
-    <aside className={`fixed inset-x-3 bottom-3 z-40 overflow-hidden rounded-2xl border border-pink-300/15 bg-[#090b12]/95 shadow-[0_24px_70px_rgba(0,0,0,.62),0_0_34px_rgba(236,72,153,.08)] backdrop-blur-2xl transition-all duration-300 sm:left-5 sm:right-auto sm:w-[370px] ${expanded?"":"sm:w-[350px]"}`} aria-label="Background music player">
+    <aside className={`fixed inset-x-3 bottom-20 z-40 overflow-hidden rounded-2xl border border-pink-300/15 bg-[#090b12]/95 shadow-[0_24px_70px_rgba(0,0,0,.62),0_0_34px_rgba(236,72,153,.08)] backdrop-blur-2xl transition-all duration-300 sm:bottom-5 sm:left-5 sm:right-auto sm:w-[370px] ${expanded?"":"sm:w-[350px]"}`} aria-label="Background music player">
       {expanded && <div className="border-b border-white/[.08] p-4">
         <div className="relative aspect-square overflow-hidden rounded-2xl border border-pink-300/15 bg-[radial-gradient(circle_at_50%_30%,rgba(236,72,153,.22),transparent_42%),#0d0c13]">
           <Image src="/prestigious-city-reborn.png" alt="Prestigious City Reborn" fill className="object-cover" sizes="338px"/>
