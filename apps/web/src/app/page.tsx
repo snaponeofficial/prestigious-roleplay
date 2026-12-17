@@ -6,10 +6,10 @@ import { SiteHeader } from "@/components/site-header";
 import { CityPulseStrip } from "@/components/city-pulse-strip";
 import { LatestPatchSpotlight } from "@/components/latest-patch-spotlight";
 import { HomeCityNow } from "@/components/home-city-now";
+import { fivemConnectUrl } from "@/lib/site-links";
 
 const values = [[ShieldCheck,"Serious Roleplay","Stories with consequence"],[Gamepad2,"Fair & Balanced","Gameplay built for everyone"],[Users,"Active Staff","Support when it matters"],[Wrench,"Always Evolving","Continuous development"]] as const;
 const rules = [[ShieldCheck,"General standards","The essentials every citizen needs before entering the city."],[BookOpen,"Roleplay guidelines","Build believable, collaborative stories that include everyone."],[Gamepad2,"Combat and conflict","Keep every confrontation intentional, fair, and story-driven."]] as const;
-const fivemConnectUrl=process.env.NEXT_PUBLIC_FIVEM_CONNECT_URL??"/server/status";
 const steps = [
   [MessageCircle,"Join our Discord","Meet the community and complete onboarding.","/community"],
   [Radio,"Install FiveM","Prepare the official client for connection.","https://fivem.net"],

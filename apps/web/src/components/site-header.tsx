@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useState, type ReactNode } from "react";
 import { MobileCityStatus } from "@/components/mobile-city-status";
+import { fivemConnectUrl } from "@/lib/site-links";
 
 const cityLinks = [
   { label: "Server status", description: "Live population and uptime", href: "/server/status", icon: Radio },
@@ -22,7 +23,6 @@ const updateLinks = [
   { label: "Patch notes", description: "Features, improvements and fixes", href: "/patch-notes", icon: FileText },
 ] as const;
 const discordUrl = process.env.NEXT_PUBLIC_DISCORD_INVITE_URL ?? "/community";
-const fivemConnectUrl = process.env.NEXT_PUBLIC_FIVEM_CONNECT_URL ?? "/server/status";
 
 export function SiteHeader() {
   return <Suspense fallback={<div className="h-[74px] border-b border-white/[.08] bg-[#08080d] xl:h-[78px]"/>}><SiteHeaderContent/></Suspense>;

@@ -43,16 +43,16 @@ type Package = {
 };
 
 type Response = { data: Package[]; meta: { donator_discord_invite_url: string | null } };
-type CategoryMeta = { label: string; shortLabel: string; description: string; icon: LucideIcon };
+type CategoryMeta = { label: string; shortLabel: string; description: string; icon: LucideIcon; artwork: string };
 
 const categories: Record<string, CategoryMeta> = {
-  prestigious_vip: { label: "Prestigious VIP", shortLabel: "VIP", description: "Monthly tiers with city perks, bonus rewards, and exclusive Discord recognition.", icon: Crown },
-  custom_clothing_cosmetics: { label: "Custom Clothing & Cosmetics", shortLabel: "Clothing", description: "Made-to-order hair, clothing, accessories, tattoos, and cosmetic assets.", icon: Shirt },
-  mechanic_business: { label: "Mechanic Business", shortLabel: "Mechanic", description: "A complete mechanic operation with the core systems and resources needed to open.", icon: Wrench },
-  illegal_product_businesses: { label: "Illegal Product Businesses", shortLabel: "Illegal Products", description: "Limited-slot product operations with configurable crafting and product mechanics.", icon: Skull },
-  other_businesses: { label: "Other Businesses", shortLabel: "Businesses", description: "Ready-to-run tattoo and food business packages with essential city systems.", icon: Store },
-  exclusive_mansion: { label: "Exclusive Mansion", shortLabel: "Mansion", description: "A private custom property package with personal storage, garage, and access.", icon: House },
-  exclusive_vehicles: { label: "Exclusive Vehicles", shortLabel: "Vehicles", description: "Limited and animated vehicle packages with custom plates and cosmetic upgrades.", icon: CarFront },
+  prestigious_vip: { label: "Prestigious VIP", shortLabel: "VIP", description: "Monthly tiers with city perks, bonus rewards, and exclusive Discord recognition.", icon: Crown, artwork: "/donations/vip-membership.webp" },
+  custom_clothing_cosmetics: { label: "Custom Clothing & Cosmetics", shortLabel: "Clothing", description: "Made-to-order hair, clothing, accessories, tattoos, and cosmetic assets.", icon: Shirt, artwork: "/donations/custom-clothing.webp" },
+  mechanic_business: { label: "Mechanic Business", shortLabel: "Mechanic", description: "A complete mechanic operation with the core systems and resources needed to open.", icon: Wrench, artwork: "/donations/mechanic-business.webp" },
+  illegal_product_businesses: { label: "Illegal Product Businesses", shortLabel: "Illegal Products", description: "Limited-slot product operations with configurable crafting and product mechanics.", icon: Skull, artwork: "/donations/underground-products.webp" },
+  other_businesses: { label: "Other Businesses", shortLabel: "Businesses", description: "Ready-to-run tattoo and food business packages with essential city systems.", icon: Store, artwork: "/donations/city-businesses.webp" },
+  exclusive_mansion: { label: "Exclusive Mansion", shortLabel: "Mansion", description: "A private custom property package with personal storage, garage, and access.", icon: House, artwork: "/donations/exclusive-mansion.webp" },
+  exclusive_vehicles: { label: "Exclusive Vehicles", shortLabel: "Vehicles", description: "Limited and animated vehicle packages with custom plates and cosmetic upgrades.", icon: CarFront, artwork: "/donations/exclusive-vehicles.webp" },
 };
 
 const categoryOrder = Object.keys(categories);
@@ -134,17 +134,20 @@ export default function DonationsPage() {
 }
 
 function categoryMeta(category: string | undefined): CategoryMeta {
-  return categories[category ?? ""] ?? { label: (category ?? "Support Packages").replaceAll("_", " "), shortLabel: (category ?? "Packages").replaceAll("_", " "), description: "Official city support packages.", icon: HeartHandshake };
+  return categories[category ?? ""] ?? { label: (category ?? "Support Packages").replaceAll("_", " "), shortLabel: (category ?? "Packages").replaceAll("_", " "), description: "Official city support packages.", icon: HeartHandshake, artwork: "/donations/vip-membership.webp" };
+}
+
+function packageArtwork(item: Package) {
+  return item.image_url || categoryMeta(item.category).artwork;
 }
 
 function PackageCard({ item, featured, onSelect }: { item: Package; featured: boolean; onSelect: ()=>void }) {
   const slots = item.slot_limit ? Math.max(0, item.slot_limit - item.slots_fulfilled) : null;
-  const MetaIcon = categoryMeta(item.category).icon;
 
   return <button type="button" onClick={onSelect} className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-gradient-to-b from-[#18141f] to-[#100f16] text-left transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_70px_rgba(0,0,0,.34)] focus-visible:border-pink-300 focus-visible:outline-none ${featured ? "border-pink-400/35 shadow-[0_18px_55px_rgba(236,72,153,.08)]" : "border-white/10 hover:border-pink-400/30"}`}>
     {featured && <span className="absolute right-3 top-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-pink-300/25 bg-[#160e19]/90 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.14em] text-pink-200 backdrop-blur"><Sparkles size={11}/>Featured</span>}
     <div className="relative aspect-[16/10] overflow-hidden border-b border-white/[.08]">
-      {item.image_url ? <Image src={item.image_url} alt={item.name} fill unoptimized className="object-cover transition duration-700 group-hover:scale-[1.035]" sizes="(max-width:768px) 100vw, (max-width:1280px) 50vw, 33vw"/> : <PackageArtwork icon={MetaIcon} name={item.name}/>}
+      <Image src={packageArtwork(item)} alt={`${item.name} package artwork`} fill unoptimized className="object-cover transition duration-700 group-hover:scale-[1.035]" sizes="(max-width:768px) 100vw, (max-width:1280px) 50vw, 33vw"/>
       <div className="absolute inset-0 bg-gradient-to-t from-[#131019] via-transparent to-black/5"/>
       <span className="absolute bottom-4 left-4 rounded-full border border-white/10 bg-black/45 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.14em] text-zinc-200 backdrop-blur-md">{categoryMeta(item.category).shortLabel}</span>
     </div>
@@ -159,12 +162,11 @@ function PackageModal({item,invite,close}:{item:Package;invite:string|null|undef
   const benefits=item.included_benefits??[];
   const slots=item.slot_limit?Math.max(0,item.slot_limit-item.slots_fulfilled):null;
   const priceLabel=item.category==="prestigious_vip"?"per month":item.category.includes("business")||item.category==="exclusive_mansion"?"acquisition":"one-time";
-  const MetaIcon=categoryMeta(item.category).icon;
   return <div className="fixed inset-0 z-[80] grid place-items-center overflow-y-auto bg-black/80 p-3 backdrop-blur-md sm:p-6" role="dialog" aria-modal="true" aria-labelledby="package-modal-title" onMouseDown={(event)=>{if(event.target===event.currentTarget)close();}}>
     <div className="relative my-auto grid w-full max-w-5xl overflow-hidden rounded-3xl border border-white/10 bg-[#100e16] shadow-[0_35px_120px_rgba(0,0,0,.75)] lg:grid-cols-[.88fr_1.12fr]">
       <button type="button" onClick={close} className="absolute right-4 top-4 z-30 grid size-10 place-items-center rounded-full border border-white/10 bg-black/55 text-zinc-300 backdrop-blur transition hover:border-pink-300/40 hover:text-white" aria-label="Close package details"><X size={18}/></button>
       <div className="relative min-h-[280px] border-b border-white/[.08] lg:min-h-[610px] lg:border-b-0 lg:border-r">
-        {item.image_url?<Image src={item.image_url} alt={item.name} fill unoptimized className="object-cover" sizes="(max-width:1024px) 100vw, 44vw"/>:<PackageArtwork icon={MetaIcon} name={item.name}/>}<div className="absolute inset-0 bg-gradient-to-t from-[#100e16] via-transparent to-black/15"/><span className="absolute bottom-5 left-5 rounded-full border border-white/10 bg-black/50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.16em] text-zinc-200 backdrop-blur">{categoryMeta(item.category).shortLabel}</span>
+        <Image src={packageArtwork(item)} alt={`${item.name} package artwork`} fill unoptimized className="object-cover" sizes="(max-width:1024px) 100vw, 44vw"/><div className="absolute inset-0 bg-gradient-to-t from-[#100e16] via-transparent to-black/15"/><span className="absolute bottom-5 left-5 rounded-full border border-white/10 bg-black/50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.16em] text-zinc-200 backdrop-blur">{categoryMeta(item.category).shortLabel}</span>
       </div>
       <div className="max-h-[75vh] overflow-y-auto p-6 sm:p-8 lg:max-h-[610px] lg:p-10">
         <p className="section-kicker">Official city package</p><h2 id="package-modal-title" className="mt-3 pr-10 font-display text-3xl font-semibold sm:text-4xl">{item.name}</h2>{item.description&&<p className="mt-4 leading-7 text-zinc-300">{item.description}</p>}
@@ -175,10 +177,6 @@ function PackageModal({item,invite,close}:{item:Package;invite:string|null|undef
       </div>
     </div>
   </div>;
-}
-
-function PackageArtwork({ icon: Icon, name }: { icon: LucideIcon; name: string }) {
-  return <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_50%_35%,rgba(236,72,153,.28),transparent_34%),linear-gradient(145deg,#2b122a,#100d17)]"><div className="absolute inset-0 opacity-20 [background-image:linear-gradient(rgba(255,255,255,.04)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.04)_1px,transparent_1px)] [background-size:28px_28px]"/><div className="relative grid size-24 place-items-center rounded-3xl border border-pink-300/20 bg-black/20 text-pink-200 shadow-[0_0_60px_rgba(236,72,153,.18)]"><Icon size={42}/></div><p className="absolute bottom-4 right-4 max-w-[55%] truncate text-right text-[10px] font-bold uppercase tracking-[.18em] text-white/25">{name}</p></div>;
 }
 
 function ProcessStep({ number, icon: Icon, title, copy }: { number: string; icon: LucideIcon; title: string; copy: string }) {
