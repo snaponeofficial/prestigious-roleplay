@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Jobs\SendDiscordNotification;
 use App\Models\Character;
 use App\Models\LinkedAccount;
+use App\Models\Role;
 use App\Models\StaffMember;
 use App\Models\Streamer;
 use App\Models\User;
@@ -109,6 +110,46 @@ class PhaseFourTest extends TestCase
         $this->postJson('/api/v1/auth/discord/callback', ['code' => 'valid-code', 'state' => $query['state']])
             ->assertForbidden()
             ->assertJsonPath('message', 'Your Discord roles do not grant administration access.');
+    }
+
+    public function test_scheduled_discord_sync_refreshes_roles_and_public_profile_badges(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        config()->set('services.discord.bot_token', 'bot-token');
+        config()->set('services.discord.guild_id', 'guild-1');
+        config()->set('services.discord.role_map', [
+            'citizen-role' => 'citizen',
+            'platinum-role' => 'platinum-tier',
+        ]);
+        $user = User::factory()->create();
+        $user->roles()->attach(Role::query()->where('slug', 'citizen')->firstOrFail());
+        LinkedAccount::query()->create([
+            'user_id' => $user->id,
+            'provider' => 'discord',
+            'provider_user_id' => 'member-123',
+            'metadata' => ['guild_roles' => ['citizen-role']],
+            'verified_at' => now(),
+        ]);
+        $character = Character::query()->create([
+            'user_id' => $user->id,
+            'external_ref_hash' => hash('sha256', 'member-character'),
+            'first_name' => 'Role',
+            'last_name' => 'Citizen',
+            'is_public' => true,
+        ]);
+        Http::fake([
+            'discord.com/api/v10/guilds/guild-1/members/member-123' => Http::response(['roles' => ['citizen-role', 'platinum-role']], 200),
+        ]);
+
+        $this->artisan('discord:sync-roles')->assertSuccessful();
+
+        $this->assertTrue($user->fresh()->hasRole('citizen'));
+        $this->assertTrue($user->fresh()->hasRole('platinum-tier'));
+        $this->assertNotNull(LinkedAccount::query()->firstOrFail()->metadata['roles_synced_at'] ?? null);
+        $this->getJson('/api/v1/players/'.$character->id)
+            ->assertOk()
+            ->assertJsonFragment(['slug' => 'citizen'])
+            ->assertJsonFragment(['slug' => 'platinum-tier']);
     }
 
     public function test_player_can_create_and_reply_to_their_private_support_ticket(): void

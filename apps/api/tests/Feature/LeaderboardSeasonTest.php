@@ -55,6 +55,23 @@ class LeaderboardSeasonTest extends TestCase
         ])->assertCreated()->assertJsonPath('data.status', 'active');
     }
 
+    public function test_seasons_exclude_staff_and_administrator_characters(): void
+    {
+        $administrator = User::factory()->create();
+        $administrator->roles()->attach(Role::query()->where('slug', 'administrator')->firstOrFail());
+        $adminCharacter = $this->character('Admin Player', 999, 999999, 999999999);
+        $adminCharacter->update(['user_id' => $administrator->id]);
+
+        $citizen = $this->character('Citizen Player', 10, 3600, 1000);
+        $season = LeaderboardSeason::query()->create(['name' => 'Citizen Season', 'slug' => 'citizen-season', 'type' => 'monthly', 'status' => 'draft', 'starts_at' => now(), 'ends_at' => now()->addMonth()]);
+        $service = app(LeaderboardSeasonService::class);
+        $service->activate($season);
+
+        $this->assertDatabaseMissing('leaderboard_season_entries', ['leaderboard_season_id' => $season->id, 'character_id' => $adminCharacter->id]);
+        $this->assertDatabaseHas('leaderboard_season_entries', ['leaderboard_season_id' => $season->id, 'character_id' => $citizen->id]);
+        $this->assertStringNotContainsString('Admin Player', json_encode($service->categories($season->fresh()), JSON_THROW_ON_ERROR));
+    }
+
     private function character(string $name, int $kills, int $playtime, int $wealth): Character
     {
         [$first, $last] = explode(' ', $name, 2);

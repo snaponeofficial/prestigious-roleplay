@@ -124,7 +124,7 @@ class PublicContentController extends Controller
         if ($slug = $request->string('season')->trim()->value()) {
             $season = LeaderboardSeason::query()->where('slug', $slug)->whereIn('status', ['active', 'finalized', 'archived'])->firstOrFail();
 
-            return response()->json(['data' => $seasons->categories($season, $limit), 'meta' => ['limit' => $limit, 'season' => $season, 'last_synchronized_at' => Character::query()->where('is_public', true)->max('leaderboard_synced_at'), 'privacy' => 'Only characters approved for public visibility are ranked.']]);
+            return response()->json(['data' => $seasons->categories($season, $limit), 'meta' => ['limit' => $limit, 'season' => $season, 'last_synchronized_at' => Character::query()->leaderboardEligible()->max('leaderboard_synced_at'), 'privacy' => 'Only public citizen characters are ranked; staff and administrators are excluded.']]);
         }
         $categories = [];
 
@@ -145,8 +145,8 @@ class PublicContentController extends Controller
             'data' => $categories,
             'meta' => [
                 'limit' => $limit,
-                'last_synchronized_at' => Character::query()->where('is_public', true)->max('leaderboard_synced_at'),
-                'privacy' => 'Only characters approved for public visibility are ranked.',
+                'last_synchronized_at' => Character::query()->leaderboardEligible()->max('leaderboard_synced_at'),
+                'privacy' => 'Only public citizen characters are ranked; staff and administrators are excluded.',
             ],
         ]);
     }
@@ -158,7 +158,7 @@ class PublicContentController extends Controller
 
     public function hallOfPrestige(): JsonResponse
     {
-        return response()->json(['data' => LeaderboardSeason::query()->whereIn('status', ['finalized', 'archived'])->with(['entries' => fn ($query) => $query->where('rank', '<=', 3)->with('character:id,first_name,last_name,avatar_url,is_public')])->latest('finalized_at')->get()]);
+        return response()->json(['data' => LeaderboardSeason::query()->whereIn('status', ['finalized', 'archived'])->with(['entries' => fn ($query) => $query->where('rank', '<=', 3)->whereHas('character', fn ($character) => $character->leaderboardEligible())->with('character:id,user_id,first_name,last_name,avatar_url,is_public')])->latest('finalized_at')->get()]);
     }
 
     public function patchNotes(): JsonResponse
@@ -224,7 +224,7 @@ class PublicContentController extends Controller
     private function leaderboard(string $metric, int $limit): array
     {
         return Character::query()
-            ->where('is_public', true)
+            ->leaderboardEligible()
             ->whereNotNull($metric)
             ->where($metric, '>', 0)
             ->orderByDesc($metric)
@@ -244,11 +244,11 @@ class PublicContentController extends Controller
 
     private function publicRankFor(Character $character, string $metric): ?array
     {
-        if ($character->{$metric} === null) {
+        if ($character->{$metric} === null || ! Character::query()->leaderboardEligible()->whereKey($character)->exists()) {
             return null;
         }
 
-        $query = Character::query()->where('is_public', true)->whereNotNull($metric);
+        $query = Character::query()->leaderboardEligible()->whereNotNull($metric);
 
         return [
             'position' => (clone $query)->where($metric, '>', $character->{$metric})->count() + 1,

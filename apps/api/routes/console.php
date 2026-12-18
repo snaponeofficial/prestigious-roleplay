@@ -9,3 +9,7 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('leaderboards:finalize-ended')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('discord:sync-roles')
+    ->everyFiveMinutes()
+    ->when(fn () => filled(config('services.discord.bot_token')) && filled(config('services.discord.guild_id')) && config('services.discord.role_map') !== [])
+    ->withoutOverlapping();

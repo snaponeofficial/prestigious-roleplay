@@ -36,6 +36,7 @@ class AccountController extends Controller
             'discord' => $discord ? [
                 'username' => $discord->metadata['global_name'] ?? $discord->metadata['username'] ?? null,
                 'verified_at' => $discord->verified_at,
+                'roles_synced_at' => $discord->metadata['roles_synced_at'] ?? null,
                 'guild_role_count' => count($discord->metadata['guild_roles'] ?? []),
                 'website_roles' => $user->roles->map(fn ($role) => ['name' => $role->name, 'slug' => $role->slug])->values(),
             ] : null,
@@ -116,13 +117,15 @@ class AccountController extends Controller
 
     private function rankFor(Character $character, string $metric): ?array
     {
-        if ($character->{$metric} === null) {
+        if ($character->{$metric} === null || ! Character::query()->leaderboardEligible()->whereKey($character)->exists()) {
             return null;
         }
 
+        $query = Character::query()->leaderboardEligible()->whereNotNull($metric);
+
         return [
-            'position' => Character::query()->whereNotNull($metric)->where($metric, '>', $character->{$metric})->count() + 1,
-            'total' => Character::query()->whereNotNull($metric)->count(),
+            'position' => (clone $query)->where($metric, '>', $character->{$metric})->count() + 1,
+            'total' => $query->count(),
         ];
     }
 }

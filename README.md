@@ -95,10 +95,10 @@ DISCORD_BOT_TOKEN=
 DISCORD_GUILD_ID=
 DISCORD_REQUIRE_GUILD_MEMBERSHIP=true
 DISCORD_NOTIFICATION_CHANNEL_ID=
-DISCORD_ROLE_MAP={"discord-role-id":"moderator"}
+DISCORD_ROLE_MAP={"1574579292418080828":"administrator","1578796790998630541":"content-manager","1583213883777093694":"platinum-tier","1583213382864216094":"gold-tier","1580203330783809576":"bronze-tier","1583214307859238962":"business-owner","1583214201617522688":"donator","1574582128274972724":"citizen"}
 ```
 
-`DISCORD_ROLE_MAP` maps Discord role IDs to existing application role slugs such as `management`, `administrator`, `moderator`, or `support-staff`. Leave it as `{}` to disable role synchronization. The bot token and OAuth secret remain server-side only.
+`DISCORD_ROLE_MAP` maps Discord role IDs to existing application role slugs. The API refreshes every linked member every five minutes, automatically adds or removes mapped website roles, and exposes approved community badges on linked character profiles. The Discord bot must belong to the configured guild. Keep the bot token and OAuth secret server-side only. The root `bun run dev` and `bun run start` commands already run Laravel's scheduler; on another deployment, run `php artisan schedule:work` or invoke `php artisan schedule:run` from cron every minute.
 
 Add both redirect URIs to the Discord application's OAuth2 settings. The player callback creates a private player session; the admin callback only creates an eight-hour administration session when a synchronized Discord role grants `dashboard.view`.
 

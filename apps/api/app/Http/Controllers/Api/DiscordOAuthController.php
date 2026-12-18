@@ -7,6 +7,7 @@ use App\Models\Character;
 use App\Models\LinkedAccount;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\DiscordRoleSynchronizer;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,7 +37,7 @@ class DiscordOAuthController extends Controller
         return response()->json(['data' => ['authorization_url' => 'https://discord.com/oauth2/authorize?'.$query]]);
     }
 
-    public function callback(Request $request): JsonResponse
+    public function callback(Request $request, DiscordRoleSynchronizer $roles): JsonResponse
     {
         $data = $request->validate(['code' => ['required', 'string', 'max:500'], 'state' => ['required', 'string', 'size:64']]);
         $purpose = Cache::pull($this->stateKey($data['state']));
@@ -65,7 +66,7 @@ class DiscordOAuthController extends Controller
             $member = $memberResponse->successful() ? $memberResponse->json() : null;
         }
 
-        $user = DB::transaction(function () use ($discordUser, $member) {
+        $user = DB::transaction(function () use ($discordUser, $member, $roles) {
             $discordRefHash = $this->privateHash('discord:'.$discordUser['id']);
             $characters = Character::query()->where('discord_ref_hash', $discordRefHash)->lockForUpdate()->get();
             $ownerIds = $characters->pluck('user_id')->filter()->unique()->values();
@@ -83,8 +84,8 @@ class DiscordOAuthController extends Controller
             if ($role) {
                 $user->roles()->syncWithoutDetaching([$role->id]);
             }
-            $this->syncDiscordRoles($user, $member['roles'] ?? []);
-            $metadata = ['username' => $discordUser['username'], 'global_name' => $discordUser['global_name'] ?? null, 'guild_roles' => $member['roles'] ?? []];
+            $roles->sync($user, $member['roles'] ?? []);
+            $metadata = ['username' => $discordUser['username'], 'global_name' => $discordUser['global_name'] ?? null, 'guild_roles' => $member['roles'] ?? [], 'roles_synced_at' => now()->toIso8601String()];
             LinkedAccount::query()->updateOrCreate(
                 ['provider' => 'discord', 'provider_user_id' => $discordUser['id']],
                 ['user_id' => $user->id, 'metadata' => $metadata, 'verified_at' => now()],
@@ -129,18 +130,5 @@ class DiscordOAuthController extends Controller
     private function privateHash(string $value): string
     {
         return hash_hmac('sha256', $value, (string) config('integrations.fivem.identifier_pepper'));
-    }
-
-    private function syncDiscordRoles(User $user, array $discordRoleIds): void
-    {
-        $roleMap = config('services.discord.role_map', []);
-        if (! is_array($roleMap) || $roleMap === []) {
-            return;
-        }
-
-        $managedRoles = Role::query()->whereIn('slug', array_values($roleMap))->get()->keyBy('slug');
-        $user->roles()->detach($managedRoles->pluck('id'));
-        $selectedSlugs = collect($discordRoleIds)->map(fn ($id) => $roleMap[(string) $id] ?? null)->filter()->unique();
-        $user->roles()->attach($selectedSlugs->map(fn ($slug) => $managedRoles->get($slug)?->id)->filter());
     }
 }

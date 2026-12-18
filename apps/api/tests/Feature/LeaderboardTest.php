@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Character;
+use App\Models\Role;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -36,6 +38,38 @@ class LeaderboardTest extends TestCase
             ->assertOk()
             ->assertJsonMissingPath('data.richest')
             ->assertJsonStructure(['data' => ['most_wanted', 'most_active']]);
+    }
+
+    public function test_staff_and_administrator_characters_are_excluded_from_all_rankings(): void
+    {
+        $administrator = User::factory()->create();
+        $administrator->roles()->attach(Role::query()->firstOrCreate(['slug' => 'administrator'], [
+            'name' => 'Administrator',
+            'is_system' => true,
+        ]));
+        $adminCharacter = Character::query()->create($this->character('admin-player', 'Admin', 'Player', true, 999999999, 999, 999999) + [
+            'user_id' => $administrator->id,
+            'kills' => 999,
+        ]);
+
+        $citizen = User::factory()->create();
+        $citizen->roles()->attach(Role::query()->firstOrCreate(['slug' => 'citizen'], [
+            'name' => 'Citizen',
+            'is_system' => true,
+        ]));
+        Character::query()->create($this->character('citizen-player', 'Citizen', 'Player', true, 5000000, 90, 72000) + [
+            'user_id' => $citizen->id,
+            'kills' => 50,
+        ]);
+
+        $response = $this->getJson('/api/v1/leaderboards')->assertOk();
+
+        $this->assertStringNotContainsString('Admin Player', $response->getContent());
+        $this->assertStringContainsString('Citizen Player', $response->getContent());
+        $this->getJson('/api/v1/players/'.$adminCharacter->id)
+            ->assertOk()
+            ->assertJsonPath('data.ranks.playtime', null)
+            ->assertJsonPath('data.ranks.kills', null);
     }
 
     private function character(string $reference, string $firstName, string $lastName, bool $isPublic, int $wealth, int $wanted, int $playtime): array
