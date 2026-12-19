@@ -30,17 +30,18 @@ class DatabaseSeeder extends Seeder
             'settings.manage' => 'Manage website settings',
             'users.manage' => 'Manage users and permissions',
             'audit-logs.view' => 'View audit logs',
+            'discord-automations.manage' => 'Manage Discord automations',
         ])->map(fn (string $name, string $slug) => Permission::query()->updateOrCreate(['slug' => $slug], ['name' => $name]));
 
         $roleMap = [
             'super-administrator' => $permissions->keys()->all(),
-            'management' => ['dashboard.view', 'announcements.manage', 'patch-notes.manage', 'rules.manage', 'staff.manage', 'players.view', 'support.manage', 'finance.manage', 'settings.manage', 'audit-logs.view'],
-            'developer' => ['dashboard.view', 'patch-notes.manage', 'settings.manage', 'audit-logs.view'],
-            'administrator' => ['dashboard.view', 'announcements.manage', 'patch-notes.manage', 'rules.manage', 'staff.manage', 'players.view', 'support.manage', 'finance.manage', 'settings.manage', 'audit-logs.view'],
+            'management' => ['dashboard.view', 'announcements.manage', 'patch-notes.manage', 'rules.manage', 'staff.manage', 'players.view', 'support.manage', 'finance.manage', 'settings.manage', 'audit-logs.view', 'discord-automations.manage'],
+            'developer' => ['dashboard.view', 'patch-notes.manage', 'settings.manage', 'audit-logs.view', 'discord-automations.manage'],
+            'administrator' => ['dashboard.view', 'announcements.manage', 'patch-notes.manage', 'rules.manage', 'staff.manage', 'players.view', 'support.manage', 'finance.manage', 'settings.manage', 'audit-logs.view', 'discord-automations.manage'],
             'moderator' => ['dashboard.view', 'players.view', 'support.manage'],
             'support-staff' => ['dashboard.view', 'support.manage'],
             'finance-staff' => ['dashboard.view'],
-            'content-manager' => ['dashboard.view', 'announcements.manage', 'patch-notes.manage', 'rules.manage', 'staff.manage'],
+            'content-manager' => ['dashboard.view', 'announcements.manage', 'patch-notes.manage', 'rules.manage', 'staff.manage', 'discord-automations.manage'],
             'player' => [],
             'citizen' => [],
             'donator' => [],
@@ -56,6 +57,7 @@ class DatabaseSeeder extends Seeder
         }
 
         $this->call(DonationPackageSeeder::class);
+        $this->call(DiscordAutomationSeeder::class);
 
         if ($email = env('INITIAL_ADMIN_EMAIL')) {
             $password = env('INITIAL_ADMIN_PASSWORD');

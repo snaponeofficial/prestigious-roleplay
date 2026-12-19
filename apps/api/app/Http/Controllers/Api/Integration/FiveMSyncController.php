@@ -8,6 +8,7 @@ use App\Models\LinkedAccount;
 use App\Models\PlayerSession;
 use App\Models\ServerStatistic;
 use App\Models\ServerStatus;
+use App\Services\DiscordAutomationEngine;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -17,7 +18,7 @@ use Illuminate\Validation\Rule;
 
 class FiveMSyncController extends Controller
 {
-    public function heartbeat(Request $request): JsonResponse
+    public function heartbeat(Request $request, DiscordAutomationEngine $automations): JsonResponse
     {
         $data = $request->validate([
             'instance_key' => ['required', 'string', 'max:100'],
@@ -30,6 +31,9 @@ class FiveMSyncController extends Controller
             'version' => ['nullable', 'string', 'max:100'],
         ]);
 
+        $previous = ServerStatus::query()->where('instance_key', $data['instance_key'])->first();
+        $previousState = $previous?->state;
+        $previousPlayers = (int) ($previous?->players_online ?? 0);
         $status = DB::transaction(function () use ($data) {
             $status = ServerStatus::query()->firstOrNew(['instance_key' => $data['instance_key']]);
             $status->fill($data);
@@ -58,7 +62,36 @@ class FiveMSyncController extends Controller
             return $status;
         });
 
+        if ($data['state'] === 'online' && $previousState !== 'online') {
+            $automations->trigger('server_online', [], 'online:'.$status->id.':'.$status->last_heartbeat_at->timestamp);
+        }
+        foreach ([10, 25, 50, 64] as $milestone) {
+            if ($previousPlayers < $milestone && $data['players_online'] >= $milestone) {
+                $automations->trigger('population_milestone', ['players' => $data['players_online'], 'milestone' => $milestone], 'milestone:'.now('Asia/Manila')->toDateString().':'.$milestone);
+            }
+        }
+        if ($data['state'] === 'online' && $data['players_online'] <= (int) config('discord_automations.low_population_threshold', 10)) {
+            $automations->trigger('low_population', [], 'low-pop:'.now('Asia/Manila')->format('Y-m-d-H'));
+        }
+
         return response()->json(['data' => ['accepted' => true, 'server_status_id' => $status->id, 'synchronized_at' => now()->toIso8601String()]]);
+    }
+
+    public function automationEvent(Request $request, DiscordAutomationEngine $automations): JsonResponse
+    {
+        $data = $request->validate([
+            'event' => ['required', Rule::in(['restart_countdown', 'restart_completed', 'happy_hour', 'bonus_rewards'])],
+            'occurrence_id' => ['required', 'string', 'max:160'],
+            'restart_minutes' => ['nullable', 'integer', 'min:0', 'max:1440'],
+            'title' => ['nullable', 'string', 'max:160'],
+        ]);
+        $status = ServerStatus::query()->latest('last_heartbeat_at')->first();
+        if ($status && in_array($data['event'], ['restart_countdown', 'restart_completed'], true)) {
+            $status->update(['metadata' => [...($status->metadata ?? []), 'restarting' => $data['event'] === 'restart_countdown']]);
+        }
+        $count = $automations->trigger($data['event'], array_filter(['restart_minutes' => $data['restart_minutes'] ?? null, 'promotion_title' => $data['title'] ?? null], fn ($value) => $value !== null), 'fivem:'.$data['occurrence_id']);
+
+        return response()->json(['data' => ['accepted' => true, 'queued' => $count]]);
     }
 
     public function playerEvents(Request $request): JsonResponse

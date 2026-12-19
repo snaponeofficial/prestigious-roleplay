@@ -32,6 +32,7 @@ server_scripts {
     'server/players.lua',
     'server/avatar.lua',
     'server/heartbeat.lua',
+    'server/automations.lua',
     'server/main.lua'
 }
 

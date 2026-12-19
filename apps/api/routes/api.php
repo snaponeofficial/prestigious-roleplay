@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\Admin\AnnouncementController;
 use App\Http\Controllers\Api\Admin\CommunityController as AdminCommunityController;
 use App\Http\Controllers\Api\Admin\DashboardController;
+use App\Http\Controllers\Api\Admin\DiscordAutomationController;
 use App\Http\Controllers\Api\Admin\FinanceController;
 use App\Http\Controllers\Api\Admin\LeaderboardSeasonController;
 use App\Http\Controllers\Api\Admin\PatchNoteController;
@@ -120,6 +121,20 @@ Route::prefix('v1')->group(function (): void {
                 Route::patch('/donations/{donation}', [FinanceController::class, 'updateDonation']);
                 Route::post('/expenses', [FinanceController::class, 'storeExpense']);
             });
+            Route::middleware('permission:discord-automations.manage')->prefix('discord/automations')->group(function (): void {
+                Route::get('/', [DiscordAutomationController::class, 'index']);
+                Route::post('/pause', [DiscordAutomationController::class, 'pause']);
+                Route::post('/manual', [DiscordAutomationController::class, 'manual'])->middleware('throttle:10,1');
+                Route::post('/destinations', [DiscordAutomationController::class, 'storeDestination']);
+                Route::put('/destinations/{destination}', [DiscordAutomationController::class, 'updateDestination']);
+                Route::delete('/destinations/{destination}', [DiscordAutomationController::class, 'destroyDestination']);
+                Route::post('/destinations/{destination}/test', [DiscordAutomationController::class, 'testDestination'])->middleware('throttle:5,1');
+                Route::post('/rules', [DiscordAutomationController::class, 'storeRule']);
+                Route::put('/rules/{rule}', [DiscordAutomationController::class, 'updateRule']);
+                Route::patch('/rules/{rule}/toggle', [DiscordAutomationController::class, 'toggleRule']);
+                Route::delete('/rules/{rule}', [DiscordAutomationController::class, 'destroyRule']);
+                Route::post('/rules/{rule}/preview', [DiscordAutomationController::class, 'preview']);
+            });
         });
     });
 
@@ -127,5 +142,6 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/heartbeat', [FiveMSyncController::class, 'heartbeat']);
         Route::post('/player-events', [FiveMSyncController::class, 'playerEvents']);
         Route::post('/avatar', [FiveMSyncController::class, 'avatar']);
+        Route::post('/automation-events', [FiveMSyncController::class, 'automationEvent']);
     });
 });

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\PublishDiscordContent;
 use App\Models\AuditLog;
 use App\Models\PatchNote;
+use App\Services\DiscordAutomationEngine;
 use App\Services\DiscordWebhookSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -97,6 +98,10 @@ class PatchNoteController extends Controller
         if ($request->boolean('send_to_discord') || ($auto && ! $patchNote->discord_published_at)) {
             PublishDiscordContent::dispatch('patch_notes', $patchNote->id);
         }
+        app(DiscordAutomationEngine::class)->trigger('patch_note_published', [
+            'patch_title' => $patchNote->title,
+            'patch_version' => $patchNote->version,
+        ], 'patch:'.$patchNote->id.':'.$patchNote->published_at->timestamp);
     }
 
     private function audit(Request $request, string $action, PatchNote $patchNote, ?array $before, ?array $after): void

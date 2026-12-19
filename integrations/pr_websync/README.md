@@ -2,6 +2,15 @@
 
 FiveM resource that synchronizes heartbeat, population, character selection, sessions, playtime, leaderboard data, and the local GTA character portrait with the Prestigious City Laravel API.
 
+It also forwards txAdmin restart countdown/completion events to the Discord Automation Center over the same signed server-only channel. Other server resources can safely request promotional announcements:
+
+```lua
+exports['pr_websync']:announceHappyHour('Double rewards until 10 PM', 'happy-hour-2026-12-19')
+exports['pr_websync']:announceBonusRewards('Weekend grinding bonus', 'weekend-bonus-2026-51')
+```
+
+Always pass a stable, unique occurrence ID when available. Laravel uses it to prevent duplicate Discord posts.
+
 ## Requirements
 
 - OneSync
