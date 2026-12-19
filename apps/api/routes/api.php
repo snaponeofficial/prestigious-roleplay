@@ -16,6 +16,8 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CommunityController;
 use App\Http\Controllers\Api\DiscordOAuthController;
 use App\Http\Controllers\Api\Integration\FiveMSyncController;
+use App\Http\Controllers\Api\LoadingScreenPatchNoteController;
+use App\Http\Controllers\Api\PrestigiousPortalController;
 use App\Http\Controllers\Api\PublicContentController;
 use App\Http\Controllers\Api\SupportTicketController;
 use Illuminate\Support\Facades\Route;
@@ -36,6 +38,8 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/announcements/{announcement:slug}', [PublicContentController::class, 'announcement']);
     Route::get('/patch-notes', [PublicContentController::class, 'patchNotes']);
     Route::get('/patch-notes/{patchNote:slug}', [PublicContentController::class, 'patchNote']);
+    Route::get('/loading-screen/patch-notes', LoadingScreenPatchNoteController::class)->middleware('throttle:120,1');
+    Route::get('/prestigious', PrestigiousPortalController::class)->middleware('throttle:120,1');
     Route::get('/rules', [PublicContentController::class, 'rules']);
     Route::get('/staff', [PublicContentController::class, 'staff']);
     Route::get('/staff/{staffMember:slug}', [PublicContentController::class, 'staffProfile']);

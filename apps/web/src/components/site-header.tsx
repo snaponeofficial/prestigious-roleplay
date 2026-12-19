@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, FileText, Gamepad2, Home, Landmark, Menu, MessageCircle, Newspaper, Radio, Search, ShieldCheck, Trophy, UserRound, UsersRound, X } from "lucide-react";
+import { BookOpenCheck, ChevronDown, FileText, Gamepad2, Home, Landmark, Menu, MessageCircle, Newspaper, Radio, Search, ShieldCheck, Trophy, UserRound, UsersRound, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -10,6 +10,7 @@ import { fivemConnectUrl } from "@/lib/site-links";
 import { SiteNotifications } from "@/components/site-notifications";
 
 const cityLinks = [
+  { label: "Getting started", description: "Controls, commands and first steps", href: "/getting-started", icon: BookOpenCheck },
   { label: "Server status", description: "Live population and uptime", href: "/server/status", icon: Radio },
   { label: "Player directory", description: "Meet public citizens", href: "/players", icon: UserRound },
   { label: "City rankings", description: "Verified leaderboards", href: "/leaderboards", icon: Trophy },
@@ -41,7 +42,7 @@ function SiteHeaderContent() {
       </Link>
       <nav className="ml-auto hidden items-center gap-1 xl:flex" aria-label="Main navigation">
         <NavLink href="/" active={pathname==="/"}><Home size={15}/>Home</NavLink>
-        <Dropdown label="Discover" links={cityLinks} active={["/server","/players","/leaderboards"].some(path=>pathname.startsWith(path))}/>
+        <Dropdown label="Discover" links={cityLinks} active={["/getting-started","/server","/players","/leaderboards"].some(path=>pathname.startsWith(path))}/>
         <Dropdown label="Community" links={communityLinks} active={pathname.startsWith("/community")}/>
         <NavLink href="/rules" active={pathname.startsWith("/rules")}>RP Rules</NavLink>
         <Dropdown label="Updates" links={updateLinks} active={pathname.startsWith("/announcements")||pathname.startsWith("/patch-notes")}/>

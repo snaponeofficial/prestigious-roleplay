@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, Camera, Gamepad2, HeartHandshake, Home, Newspaper, Radio, Search, ShieldCheck, Sparkles, Trophy, UserRound, UsersRound, X, type LucideIcon } from "lucide-react";
+import { BookOpen, BookOpenCheck, Camera, Gamepad2, HeartHandshake, Home, Newspaper, Radio, Search, ShieldCheck, Sparkles, Trophy, UserRound, UsersRound, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -12,6 +12,7 @@ type Destination = { label: string; description: string; href: string; icon: Luc
 
 const destinations: Destination[] = [
   { label: "Home", description: "Return to the city landing page", href: "/", icon: Home, keywords: "landing start" },
+  { label: "Getting started", description: "New player controls, commands and onboarding", href: "/getting-started", icon: BookOpenCheck, keywords: "new player beginner controls commands keybind guide" },
   { label: "Server status", description: "Population, uptime and restart details", href: "/server/status", icon: Radio, keywords: "online players heartbeat" },
   { label: "Player directory", description: "Browse public citizen profiles", href: "/players", icon: UsersRound, keywords: "citizen character profile" },
   { label: "Leaderboards", description: "Wealth, wanted, playtime and combat ranks", href: "/leaderboards", icon: Trophy, keywords: "ranking kills wealth wanted" },
