@@ -45,7 +45,7 @@ body{background:var(--background)}
 :root{--dynasty-blue:#2563eb;--dynasty-cyan:#22d3ee;--dynasty-ice:#e8f5ff;--dynasty-night:#080d16}
 body,.home-page{background:var(--dynasty-night)}
 [class*="text-pink"],[class*="text-purple"],[class*="text-fuchsia"],[class*="text-amber"]{color:var(--dynasty-cyan)!important}
-[span[class*="text-pink"],span[class*="text-purple"],span[class*="text-fuchsia"],span[class*="text-amber"]{color:#22d3ee!important}
+span[class*="text-pink"],span[class*="text-purple"],span[class*="text-fuchsia"],span[class*="text-amber"]{color:#22d3ee!important}
 [class*="ec4899"],[class*="f472b6"],[class*="f9a8d4"],[class*="d93489"],[class*="9333ea"],[class*="c026d3"]{color:var(--dynasty-cyan)!important;border-color:rgba(34,211,238,.38)!important}
 [class*="border-pink"],[class*="border-purple"],[class*="border-fuchsia"],[class*="border-amber"]{border-color:rgba(34,211,238,.38)!important}
 [class*="bg-pink"],[class*="bg-purple"],[class*="bg-fuchsia"],[class*="bg-amber"]{background-color:rgba(37,99,235,.12)!important}
