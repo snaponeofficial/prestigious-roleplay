@@ -41,15 +41,14 @@ function SiteHeaderContent() {
         <span className="hidden leading-tight sm:block"><b className="font-display text-sm uppercase tracking-[.14em]">Dynasty City</b><small className="mt-1 block text-[10px] font-bold uppercase tracking-[.38em] text-amber-300">We build legacies.</small></span>
       </Link>
       <nav className="ml-auto hidden items-center gap-1 xl:flex" aria-label="Main navigation">
-        <NavLink href="/" active={pathname==="/"}><Home size={15}/>Home</NavLink>
-        <Dropdown label="Discover" links={cityLinks} active={["/getting-started","/server","/players","/leaderboards"].some(path=>pathname.startsWith(path))}/>
-        <Dropdown label="Community" links={communityLinks} active={pathname.startsWith("/community")}/>
-        <NavLink href="/rules" active={pathname.startsWith("/rules")}>RP Rules</NavLink>
-        <Dropdown label="Updates" links={updateLinks} active={pathname.startsWith("/announcements")||pathname.startsWith("/patch-notes")}/>
-        <NavLink href="/donations" active={pathname.startsWith("/donations")}>Support</NavLink>
+        <NavLink href="/" active={pathname==="/"}>Home</NavLink>
+        <NavLink href="/rules" active={pathname.startsWith("/rules")}>Rulebook</NavLink>
+        <NavLink href="/announcements" active={pathname.startsWith("/announcements")||pathname.startsWith("/patch-notes")}>Updates</NavLink>
+        <NavLink href="/community/staff" active={pathname.startsWith("/community/staff")}>Our people</NavLink>
+        <NavLink href="/getting-started" active={pathname.startsWith("/getting-started")}>Getting started</NavLink>
       </nav>
       <div className="ml-auto hidden items-center gap-2 xl:flex 2xl:ml-4">
-        <a href={discordUrl} className="button button-quiet hidden 2xl:inline-flex"><MessageCircle size={17}/>Discord</a>
+        <a href={discordUrl} className="button button-quiet hidden 2xl:inline-flex">Join Discord</a>
         <button type="button" onClick={()=>window.dispatchEvent(new Event("pcr:open-command-center"))} className="icon-button" aria-label="Search website" title="Search · ⌘K"><Search size={18}/></button>
         <a href={fivemConnectUrl} className="button button-primary button-small"><Gamepad2 size={17}/>Play now</a>
         <SiteNotifications/>
