@@ -55,6 +55,17 @@ body,.home-page{background:var(--dynasty-night)}
 .hero-copy .text-gradient{color:var(--dynasty-ice)}.hero-copy .button-primary{background:var(--dynasty-ice);border-color:var(--dynasty-ice);color:#0b1220}
 .section-heading,.rule-card,.onboarding-step{border-color:rgba(148,163,184,.2)}.rule-card:hover,.onboarding-step:hover{background:rgba(37,99,235,.06);border-color:rgba(34,211,238,.45)}
 .status-panel,.community-card{border-color:rgba(34,211,238,.28);background:#0d1420}
+.body,body{background:#080d16!important;background-image:none!important}
+.page-hero:after{background:linear-gradient(0deg,#080d16,transparent 70%)!important}.page-hero:before{background:linear-gradient(90deg,rgba(8,13,22,.98),rgba(8,13,22,.9) 52%,rgba(8,13,22,.72))!important;opacity:1}
+.home-ambient,.premium-effects,.rules-band:before{display:none!important}
+[class*="radial-gradient(circle_at_78%_22%"]{background:#080d16!important}
+[class*="from-pink"],[class*="to-fuchsia"],[class*="to-purple"]{--tw-gradient-from:#2563eb!important;--tw-gradient-to:#0891b2!important}
+.music-slider{accent-color:#22d3ee}.player-icon-button:hover{background:rgba(34,211,238,.1);color:#67e8f9}
+.rules-band:before{background:none!important}.rule-card>svg{color:#22d3ee}.onboarding-icon{border-color:rgba(34,211,238,.3);background:rgba(37,99,235,.1);color:#67e8f9}
+.site-nav-item{font-size:.72rem;letter-spacing:.02em;text-transform:uppercase}.button{letter-spacing:.02em;text-transform:uppercase}.button-small{font-size:.72rem}
+.feature-card,.empty-panel,.admin-input{border-radius:.25rem}.feature-card:hover{border-color:rgba(34,211,238,.42)}
+table{border-collapse:collapse}th{color:#67e8f9!important;font-size:.68rem;text-transform:uppercase;letter-spacing:.12em}td,th{border-color:rgba(148,163,184,.16)!important}
+input,textarea,select{border-radius:.25rem!important;background:#0b1220!important;border-color:rgba(148,163,184,.22)!important}input:focus,textarea:focus,select:focus{border-color:#22d3ee!important;box-shadow:0 0 0 3px rgba(34,211,238,.08)}
 .page-hero{padding-top:10rem;background:#080d16}.page-hero:before{background:linear-gradient(90deg,rgba(8,13,22,.98),rgba(8,13,22,.85) 58%,rgba(8,13,22,.5)),url('/community/life-in-prestigious-city.webp') center/cover;filter:saturate(.45) hue-rotate(145deg)}
 .page-hero h1{font-size:clamp(3.5rem,9vw,7.5rem);font-weight:800;letter-spacing:-.08em;text-transform:uppercase}.page-hero .section-kicker{letter-spacing:.24em}
 .empty-panel{border-color:rgba(34,211,238,.24);background:#0d1420}.admin-input:focus{border-color:var(--dynasty-cyan)}

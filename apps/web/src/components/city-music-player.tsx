@@ -141,7 +141,7 @@ export function CityMusicPlayer() {
         <div className="relative aspect-square overflow-hidden rounded-2xl border border-pink-300/15 bg-[radial-gradient(circle_at_50%_30%,rgba(236,72,153,.22),transparent_42%),#0d0c13]">
           <Image src="/server-logo.png" alt="Dynasty City" fill className="object-contain" sizes="338px"/>
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent"/>
-          <div className="absolute inset-x-0 bottom-0 p-5"><p className="font-display text-2xl font-semibold">Prestlegacy</p><p className="mt-1 text-sm text-zinc-400">Prestigious City Reborn OST</p></div>
+          <div className="absolute inset-x-0 bottom-0 p-5"><p className="font-display text-2xl font-semibold">Dynasty Radio</p><p className="mt-1 text-sm text-zinc-400">Dynasty City OST</p></div>
         </div>
         <div className="mt-5">
           <input className="music-slider w-full" type="range" min={0} max={duration || 0} step={0.1} value={Math.min(currentTime, duration || 0)} onChange={(event) => seek(Number(event.target.value))} aria-label="Track progress"/>
@@ -163,7 +163,7 @@ export function CityMusicPlayer() {
       </div>}
       <div className="flex items-center gap-3 p-3">
         <div className="relative size-12 shrink-0 overflow-hidden rounded-xl border border-cyan-300/15 bg-[#0d1420]"><Image src="/server-logo.png" alt="" fill className="object-contain" sizes="48px"/></div>
-        <button type="button" onClick={()=>setExpanded(!expanded)} className="min-w-0 flex-1 text-left"><p className="truncate text-sm font-semibold text-white">Prestlegacy</p><p className="mt-1 truncate text-xs text-zinc-500">Prestigious City Reborn OST</p></button>
+        <button type="button" onClick={()=>setExpanded(!expanded)} className="min-w-0 flex-1 text-left"><p className="truncate text-sm font-semibold text-white">Dynasty Radio</p><p className="mt-1 truncate text-xs text-zinc-500">Dynasty City OST</p></button>
         <button type="button" onClick={togglePlayback} className="grid size-11 shrink-0 place-items-center rounded-full bg-pink-500 text-white shadow-[0_8px_25px_rgba(236,72,153,.24)] transition hover:bg-pink-400" aria-label={playing?"Pause Prestlegacy":"Play Prestlegacy"}>{playing?<Pause size={17} fill="currentColor"/>:<Play className="ml-0.5" size={17} fill="currentColor"/>}</button>
         <button type="button" onClick={()=>setExpanded(!expanded)} className="player-icon-button" aria-expanded={expanded} aria-label={expanded?"Collapse music player":"Expand music player"}>{expanded?<ChevronDown size={18}/>:<ChevronUp size={18}/>}</button>
       </div>
