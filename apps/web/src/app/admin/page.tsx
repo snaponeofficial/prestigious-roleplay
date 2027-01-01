@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, ArrowUpRight, Bell, BookOpen, Bot, CircleDollarSign, FileText, LayoutDashboard, LoaderCircle, LogOut, MessageCircle, Radio, Settings, ShieldCheck, TicketCheck, UserCog, Users, UsersRound } from "lucide-react";
+import { Activity, ArrowUpRight, Bell, BookOpen, Bot, CircleDollarSign, FileText, LayoutDashboard, LoaderCircle, LogOut, MessageCircle, Radio, Settings, ShieldCheck, TicketCheck, Trash2, UserCog, Users, UsersRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import {useSearchParams} from "next/navigation";
