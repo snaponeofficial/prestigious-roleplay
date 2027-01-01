@@ -29,10 +29,10 @@ export default function Home() {
       <div className="hero-atmosphere" aria-hidden="true"><span/><span/><span/></div>
       <div className="shell relative flex min-h-[690px] items-center pb-20 pt-32 lg:min-h-[740px] lg:pt-28">
         <div className="hero-copy max-w-[650px]">
-          <div className="eyebrow mb-6 border-pink-300/25 bg-black/25 backdrop-blur-md"><Sparkles size={14}/> Official Filipino FiveM community</div>
-          <p className="mb-3 text-sm font-semibold uppercase tracking-[.32em] text-pink-300">Prestigious City Reborn</p>
-          <h1 className="font-display text-5xl font-bold uppercase leading-[.91] tracking-[-.055em] sm:text-7xl lg:text-[5.7rem]">Live the story.<br/><span className="text-gradient">Own the city.</span></h1>
-          <p className="mt-7 max-w-xl text-lg leading-8 text-zinc-300">Build a name, find your people, and shape a living Filipino city where every character leaves a legacy.</p>
+          <div className="eyebrow mb-6 border-amber-300/25 bg-black/25 text-amber-200 backdrop-blur-md"><Sparkles size={14}/> Official Filipino FiveM community</div>
+          <p className="mb-3 text-sm font-semibold uppercase tracking-[.32em] text-amber-300">Dynasty City · Est. 2027</p>
+          <h1 className="font-display text-5xl font-bold uppercase leading-[.88] tracking-[-.065em] sm:text-7xl lg:text-[6.3rem]">This is<br/><span className="text-gradient">our city.</span></h1>
+          <p className="mt-7 max-w-xl text-lg leading-8 text-zinc-300">Our people. Our rules. Our home. Build a name, find your people, and shape the next great Filipino roleplay story.</p>
           <div className="mt-9 flex flex-wrap gap-3"><a className="button button-primary" href={fivemConnectUrl}><Gamepad2 size={18}/> Join the city</a><a className="button button-secondary" href={discordUrl}><MessageCircle size={18}/> Join Discord</a></div>
           <div className="mt-10 grid max-w-2xl gap-4 border-t border-white/15 pt-6 sm:grid-cols-2 lg:grid-cols-4">
             {values.map(([Icon,title,copy])=><div key={title} className="flex gap-3 rounded-xl bg-black/10 p-2 backdrop-blur-[2px]"><Icon className="mt-0.5 shrink-0 text-pink-400" size={18}/><div><p className="text-sm font-semibold text-white">{title}</p><p className="mt-1 text-xs leading-5 text-zinc-400">{copy}</p></div></div>)}

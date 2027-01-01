@@ -36,9 +36,9 @@ function SiteHeaderContent() {
   const [open, setOpen] = useState(false);
   return <header className="fixed inset-x-0 top-0 z-50 border-b border-white/[.08] bg-[#08080d]/90 shadow-[0_12px_40px_rgba(0,0,0,.22)] backdrop-blur-2xl">
     <div className="shell flex h-[74px] items-center gap-5 xl:h-[78px]">
-      <Link href="/" className="flex shrink-0 items-center gap-3" aria-label="Prestigious City Reborn home">
+      <Link href="/" className="flex shrink-0 items-center gap-3" aria-label="Dynasty City home">
         <span className="relative h-11 w-13 overflow-hidden rounded-xl border border-pink-400/20 shadow-[0_0_24px_rgba(236,72,153,.12)]"><Image src="/prestigious-city-reborn.png" alt="" fill className="object-cover" sizes="52px"/></span>
-        <span className="hidden leading-tight sm:block"><b className="font-display text-sm uppercase tracking-[.14em]">Prestigious City</b><small className="mt-1 block text-[10px] font-bold uppercase tracking-[.38em] text-pink-400">Reborn</small></span>
+        <span className="hidden leading-tight sm:block"><b className="font-display text-sm uppercase tracking-[.14em]">Dynasty City</b><small className="mt-1 block text-[10px] font-bold uppercase tracking-[.38em] text-amber-300">We build legacies.</small></span>
       </Link>
       <nav className="ml-auto hidden items-center gap-1 xl:flex" aria-label="Main navigation">
         <NavLink href="/" active={pathname==="/"}><Home size={15}/>Home</NavLink>

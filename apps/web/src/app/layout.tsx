@@ -8,8 +8,8 @@ import { PremiumEffects } from "@/components/premium-effects";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
-  title: { default: "Prestigious City Reborn", template: "%s · Prestigious City Reborn" },
-  description: "The official home of Prestigious City Reborn, a serious Filipino FiveM roleplay community.",
+  title: { default: "Dynasty City", template: "%s · Dynasty City" },
+  description: "The official home of Dynasty City, a serious Filipino FiveM roleplay community.",
   icons: { icon: "/prestigious-city-reborn.png" },
   openGraph: { title: "Prestigious City Reborn", description: "Your story. Your city. Your legacy.", images: ["/prestigious-city-reborn.png"] },
 };
