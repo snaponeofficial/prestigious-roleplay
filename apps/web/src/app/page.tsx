@@ -13,7 +13,7 @@ const rules = [[ShieldCheck,"General standards","The essentials every citizen ne
 const steps = [
   [MessageCircle,"Join our Discord","Meet the community and complete onboarding.","/community"],
   [Radio,"Install FiveM","Prepare the official client for connection.","https://fivem.net"],
-  [Gamepad2,"Enter the city","Launch FiveM and connect directly to Prestigious City.",fivemConnectUrl],
+  [Gamepad2,"Enter the city","Launch FiveM and connect directly to Dynasty City.",fivemConnectUrl],
   [Users,"Create your legacy","Build a grounded character and begin your story.","/account"],
 ] as const;
 
@@ -23,7 +23,7 @@ export default function Home() {
     <div className="home-ambient" aria-hidden="true"><span/><span/><span/><i/><i/><i/></div>
     <SiteHeader />
     <section className="hero relative isolate overflow-hidden border-b border-white/10">
-      <Image src="/community/pcr-citizens-hero.webp" alt="Citizens and public service teams of Prestigious City" fill priority className="hero-backdrop object-cover object-[62%_center]" sizes="100vw" />
+          <Image src="/community/pcr-citizens-hero.webp" alt="Citizens and public service teams of Dynasty City" fill priority className="hero-backdrop object-cover object-[62%_center]" sizes="100vw" />
       <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(7,7,12,.99)_0%,rgba(7,7,12,.92)_24%,rgba(7,7,12,.64)_42%,rgba(7,7,12,.16)_72%)]" />
       <div className="absolute inset-0 bg-[linear-gradient(0deg,#09090e_0%,transparent_35%,rgba(9,9,14,.22)_100%)]" />
       <div className="hero-atmosphere" aria-hidden="true"><span/><span/><span/></div>
