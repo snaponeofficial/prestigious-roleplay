@@ -57,6 +57,15 @@ class AnnouncementController extends Controller
         return response()->json(status: 204);
     }
 
+    public function clear(Request $request): JsonResponse
+    {
+        $count = Announcement::query()->count();
+        Announcement::query()->delete();
+        AuditLog::query()->create(['user_id' => $request->user()->id, 'action' => 'announcements.cleared', 'auditable_type' => Announcement::class, 'before' => ['count' => $count], 'after' => ['archived' => $count], 'ip_address' => $request->ip(), 'user_agent' => $request->userAgent()]);
+
+        return response()->json(['message' => "Archived {$count} announcements.", 'count' => $count]);
+    }
+
     public function sendDiscord(Request $request, Announcement $announcement): JsonResponse
     {
         abort_unless($announcement->status === 'published' && $announcement->published_at, 422, 'Publish the announcement before sending it to Discord.');

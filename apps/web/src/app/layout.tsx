@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   title: { default: "Dynasty City", template: "%s · Dynasty City" },
   description: "The official home of Dynasty City, a serious Filipino FiveM roleplay community.",
-  icons: { icon: "/server-logo.png" },
+  icons: { icon: [{ url: "/server-logo.png", type: "image/png" }] },
   openGraph: { title: "Dynasty City", description: "Your people. Your rules. Your city.", images: ["/server-logo.png"] },
 };
 

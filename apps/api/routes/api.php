@@ -71,6 +71,7 @@ Route::prefix('v1')->group(function (): void {
 
         Route::prefix('admin')->group(function (): void {
             Route::get('/dashboard', DashboardController::class)->middleware('permission:dashboard.view');
+            Route::delete('/announcements', [AnnouncementController::class, 'clear'])->middleware('permission:announcements.manage');
             Route::apiResource('announcements', AnnouncementController::class)
                 ->except('show')
                 ->middleware('permission:announcements.manage');
@@ -99,6 +100,7 @@ Route::prefix('v1')->group(function (): void {
             Route::middleware('permission:users.manage')->prefix('leaderboard-seasons')->group(function (): void {
                 Route::get('/', [LeaderboardSeasonController::class, 'index']);
                 Route::post('/', [LeaderboardSeasonController::class, 'store']);
+                Route::delete('/', [LeaderboardSeasonController::class, 'clear']);
                 Route::post('/{season}/activate', [LeaderboardSeasonController::class, 'activate']);
                 Route::post('/{season}/finalize', [LeaderboardSeasonController::class, 'finalize']);
             });

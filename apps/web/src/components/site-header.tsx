@@ -37,7 +37,7 @@ function SiteHeaderContent() {
   return <header className="fixed inset-x-0 top-0 z-50 border-b border-white/[.08] bg-[#08080d]/90 shadow-[0_12px_40px_rgba(0,0,0,.22)] backdrop-blur-2xl">
     <div className="shell flex h-[74px] items-center gap-5 xl:h-[78px]">
       <Link href="/" className="flex shrink-0 items-center gap-3" aria-label="Dynasty City home">
-        <span className="relative h-11 w-13 overflow-hidden rounded-xl border border-amber-300/25"><Image src="/server-logo.png" alt="Dynasty City logo" fill className="object-contain" sizes="52px"/></span>
+        <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-cyan-300/25 bg-[#07090d] p-1"><Image src="/server-logo.png" alt="Dynasty City logo" fill className="object-contain p-1" sizes="56px"/></span>
         <span className="hidden leading-tight sm:block"><b className="font-display text-sm uppercase tracking-[.14em]">Dynasty City</b><small className="mt-1 block text-[10px] font-bold uppercase tracking-[.38em] text-amber-300">We build legacies.</small></span>
       </Link>
       <nav className="ml-auto hidden items-center gap-1 xl:flex" aria-label="Main navigation">

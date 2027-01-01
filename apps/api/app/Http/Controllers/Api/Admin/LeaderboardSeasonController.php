@@ -48,6 +48,20 @@ class LeaderboardSeasonController extends Controller
         return response()->json(['data' => $season->fresh()->loadCount('entries')]);
     }
 
+    public function clear(Request $request): JsonResponse
+    {
+        $seasons = LeaderboardSeason::query()->with('entries')->get();
+        $count = $seasons->count();
+        $entries = $seasons->sum(fn (LeaderboardSeason $season) => $season->entries->count());
+        foreach ($seasons as $season) {
+            $season->entries()->delete();
+            $season->delete();
+        }
+        AuditLog::query()->create(['user_id' => $request->user()->id, 'action' => 'leaderboard-seasons.cleared', 'auditable_type' => LeaderboardSeason::class, 'before' => ['seasons' => $count, 'entries' => $entries], 'after' => ['deleted' => true], 'ip_address' => $request->ip(), 'user_agent' => $request->userAgent()]);
+
+        return response()->json(['message' => "Deleted {$count} leaderboard seasons and {$entries} ranking entries.", 'seasons' => $count, 'entries' => $entries]);
+    }
+
     private function audit(Request $r, string $a, LeaderboardSeason $s): void
     {
         AuditLog::query()->create(['user_id' => $r->user()->id, 'action' => $a, 'auditable_type' => LeaderboardSeason::class, 'auditable_id' => $s->id, 'after' => $s->fresh()->toArray(), 'ip_address' => $r->ip(), 'user_agent' => $r->userAgent()]);
