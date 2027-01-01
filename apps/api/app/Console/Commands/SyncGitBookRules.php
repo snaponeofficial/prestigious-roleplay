@@ -10,7 +10,7 @@ class SyncGitBookRules extends Command
 {
     protected $signature = 'rules:sync-gitbook';
 
-    protected $description = 'Synchronize the official Prestigious Roleplay GitBook rules into the website';
+    protected $description = 'Synchronize the official Dynasty City Roleplay GitBook rules into the website';
 
     public function handle(GitBookRuleImporter $importer): int
     {

@@ -140,7 +140,7 @@ export default function DonationsPage() {
       <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_65%_20%,rgba(236,72,153,.16),transparent_26%),radial-gradient(circle_at_95%_80%,rgba(147,51,234,.13),transparent_30%)]"/>
       <div className="absolute inset-x-0 bottom-0 -z-10 h-px bg-gradient-to-r from-transparent via-pink-400/40 to-transparent"/>
       <div className="shell">
-        <p className="section-kicker">Prestigious City support catalog</p>
+        <p className="section-kicker">Dynasty City support catalog</p>
         <div className="mt-6 grid items-end gap-10 lg:grid-cols-[.8fr_1.2fr]">
           <h1 className="font-display text-5xl font-semibold uppercase leading-[.9] tracking-[-.055em] sm:text-7xl lg:text-[5.5rem]">The prestigious<br/><span className="store-outline-text">store.</span></h1>
           <div className="lg:pb-2"><p className="max-w-2xl text-lg leading-8 text-zinc-300">Discover official city packages, exclusive assets, businesses, vehicles, and VIP experiences. Choose your collection and request directly through the Donator Discord.</p><div className="mt-6 flex flex-wrap gap-2"><span className="rounded-full border border-white/10 bg-white/[.04] px-3 py-2 text-xs font-bold uppercase tracking-[.14em] text-zinc-400">{query.isPending?"Loading":`${packages.length} packages`}</span><span className="rounded-full border border-pink-400/20 bg-pink-400/[.07] px-3 py-2 text-xs font-bold uppercase tracking-[.14em] text-pink-300">Discord assisted</span></div></div>

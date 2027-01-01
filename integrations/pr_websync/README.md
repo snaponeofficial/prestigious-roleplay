@@ -1,6 +1,6 @@
 # pr_websync
 
-FiveM resource that synchronizes heartbeat, population, character selection, sessions, playtime, leaderboard data, and the local GTA character portrait with the Prestigious City Laravel API.
+FiveM resource that synchronizes heartbeat, population, character selection, sessions, playtime, leaderboard data, and the local GTA character portrait with the Dynasty City Laravel API.
 
 It also forwards txAdmin restart countdown/completion events to the Discord Automation Center over the same signed server-only channel. Other server resources can safely request promotional announcements:
 

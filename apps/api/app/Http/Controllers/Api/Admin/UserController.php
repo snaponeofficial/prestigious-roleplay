@@ -48,7 +48,7 @@ class UserController extends Controller
                     'display_name' => $data['name'],
                     'position' => $data['position'],
                     'department' => $data['department'],
-                    'profile_tagline' => 'Official Prestigious City staff member.',
+                    'profile_tagline' => 'Official Dynasty City staff member.',
                     'is_public' => false,
                 ]);
             }

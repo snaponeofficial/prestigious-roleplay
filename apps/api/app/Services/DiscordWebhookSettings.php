@@ -79,7 +79,7 @@ class DiscordWebhookSettings
             'patch_notes_auto_publish' => false,
             'patch_notes_color' => '#9333EA',
             'patch_notes_link_label' => 'View complete patch notes',
-            'webhook_name' => 'Prestigious City Reborn',
+            'webhook_name' => 'Dynasty City Roleplay',
             'avatar_url' => null,
             'mention_role_id' => null,
         ];

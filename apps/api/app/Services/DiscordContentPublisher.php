@@ -34,7 +34,7 @@ class DiscordContentPublisher
                 ['name' => 'Continue on the website', 'value' => '['.$config['announcement_link_label']."]({$websiteUrl})", 'inline' => false],
             ],
             ...$this->image($announcement->cover_image_url),
-            'footer' => $this->footer('Prestigious City Reborn • Official Announcement', $config),
+            'footer' => $this->footer('Dynasty City Roleplay • Official Announcement', $config),
             'timestamp' => ($announcement->published_at ?? now())->toIso8601String(),
         ]));
 
@@ -61,7 +61,7 @@ class DiscordContentPublisher
                 ['name' => 'Continue on the website', 'value' => '['.$config['patch_notes_link_label']."]({$websiteUrl})", 'inline' => false],
             ],
             ...$this->image($patchNote->cover_image_url),
-            'footer' => $this->footer('Prestigious City Reborn • Patch Notes', $config),
+            'footer' => $this->footer('Dynasty City Roleplay • Patch Notes', $config),
             'timestamp' => ($patchNote->published_at ?? now())->toIso8601String(),
         ]));
 
@@ -80,7 +80,7 @@ class DiscordContentPublisher
             'description' => "Your **{$label}** webhook is configured and ready to publish polished community updates.",
             'color' => $this->color($color),
             'fields' => [['name' => 'Status', 'value' => '✅ Ready', 'inline' => true], ['name' => 'Source', 'value' => 'Admin Settings', 'inline' => true]],
-            'footer' => $this->footer('Prestigious City Reborn • Integration Test', $config),
+            'footer' => $this->footer('Dynasty City Roleplay • Integration Test', $config),
             'timestamp' => now()->toIso8601String(),
         ]));
     }
@@ -136,7 +136,7 @@ class DiscordContentPublisher
 
     private function author(string $name, array $config): array
     {
-        return array_filter(['name' => "Prestigious City Reborn • {$name}", 'icon_url' => $config['avatar_url'] ?: null]);
+        return array_filter(['name' => "Dynasty City Roleplay • {$name}", 'icon_url' => $config['avatar_url'] ?: null]);
     }
 
     private function footer(string $text, array $config): array

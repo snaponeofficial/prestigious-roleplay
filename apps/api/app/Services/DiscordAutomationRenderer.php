@@ -13,7 +13,7 @@ class DiscordAutomationRenderer
     {
         $templates = collect($rule->message_templates)->filter(fn ($template) => is_string($template) && trim($template) !== '')->values();
         $index = $this->templateIndex($templates->count(), $rule->last_template_index);
-        $template = $templates->get($index, 'Prestigious City update: {server_status} • {players}/{max_players} players online.');
+        $template = $templates->get($index, 'Dynasty City Roleplay update: {server_status} • {players}/{max_players} players online.');
         if ($rememberTemplate) {
             $rule->forceFill(['last_template_index' => $index])->save();
         }
@@ -34,7 +34,7 @@ class DiscordAutomationRenderer
                 ['name' => 'Join the city', 'value' => '['.($embed['connect_label'] ?? 'Connect with FiveM').']('.$context['connect_url'].')', 'inline' => true],
                 ['name' => 'Community', 'value' => '[Join Discord]('.$context['discord_url'].')', 'inline' => true],
             ],
-            'footer' => ['text' => 'Prestigious City Reborn • Automated City Network'],
+            'footer' => ['text' => 'Dynasty City Roleplay • Automated City Network'],
             'timestamp' => now()->toIso8601String(),
         ], fn ($value) => $value !== null);
 

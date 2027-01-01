@@ -38,7 +38,7 @@ class GitBookRuleImporter
             foreach ($documents as $categoryIndex => $document) {
                 $category = RuleCategory::query()->updateOrCreate(['slug' => $categoryIndex], [
                     'name' => $document['name'],
-                    'description' => 'Official Prestigious Roleplay handbook · synchronized from GitBook',
+                    'description' => 'Official Dynasty City Roleplay handbook · synchronized from GitBook',
                     'sort_order' => $categoryCount,
                     'is_published' => true,
                 ]);

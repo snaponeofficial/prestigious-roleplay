@@ -30,7 +30,7 @@ export async function proxyPublicJson(path: string, cacheControl: string) {
         data: null,
         error: {
           code: "CITY_API_UNAVAILABLE",
-          message: "The Prestigious City information service is temporarily unavailable.",
+          message: "The Dynasty City information service is temporarily unavailable.",
         },
       },
       {

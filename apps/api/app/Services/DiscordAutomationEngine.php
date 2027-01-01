@@ -55,7 +55,7 @@ class DiscordAutomationEngine
         $now = now($timezone);
 
         return [
-            'server_name' => config('app.name', 'Prestigious City Reborn'),
+            'server_name' => config('app.name', 'Dynasty City Roleplay'),
             'server_status' => $server?->state ?? 'unknown',
             'players' => (int) ($server?->players_online ?? 0),
             'max_players' => (int) ($server?->max_players ?? 64),

@@ -2,7 +2,7 @@ fx_version 'cerulean'
 game 'gta5'
 
 name 'pr_websync'
-author 'Prestigious City Reborn'
+author 'Dynasty City Roleplay'
 description 'Secure, asynchronous website synchronization for ESX and OneSync'
 version '1.0.0'
 

@@ -1,6 +1,6 @@
-# Prestigious City Reborn
+# Dynasty City Roleplay
 
-Official web and community platform for the Prestigious City Reborn Filipino FiveM roleplay community.
+Official web and community platform for the Dynasty City Roleplay Filipino FiveM roleplay community.
 
 ## Current status
 
@@ -112,7 +112,7 @@ Webhook URLs are encrypted with `APP_KEY`, stored only in Laravel, and never ret
 
 ## Rules handbook and staff profiles
 
-Synchronize the RP rules from the official Prestigious Roleplay GitBook with `php artisan rules:sync-gitbook` or from **Admin → RP rules**. Imported sections remain editable and publishable in the admin panel. Staff directory entries and their individual `/community/staff/{slug}` profiles are managed under **Admin → Staff profiles**.
+Synchronize the RP rules from the official Dynasty City Roleplay GitBook with `php artisan rules:sync-gitbook` or from **Admin → RP rules**. Imported sections remain editable and publishable in the admin panel. Staff directory entries and their individual `/community/staff/{slug}` profiles are managed under **Admin → Staff profiles**.
 
 ## Donator Discord and private finance
 

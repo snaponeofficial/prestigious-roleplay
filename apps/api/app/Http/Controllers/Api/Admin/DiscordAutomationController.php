@@ -159,7 +159,7 @@ class DiscordAutomationController extends Controller
     private function manualPayload(string $title, string $message, string $color, array $context, ?string $thumbnail = null, ?string $banner = null): array
     {
         $safe = str_ireplace(['@everyone', '@here'], ["@\u{200B}everyone", "@\u{200B}here"], $message);
-        $embed = ['title' => $title, 'description' => $safe, 'color' => hexdec(ltrim($color, '#')), 'fields' => [['name' => 'Website', 'value' => '[Open website]('.$context['website_url'].')', 'inline' => true], ['name' => 'Join the city', 'value' => '[Connect with FiveM]('.$context['connect_url'].')', 'inline' => true], ['name' => 'Community', 'value' => '[Join Discord]('.$context['discord_url'].')', 'inline' => true]], 'footer' => ['text' => 'Prestigious City Reborn'], 'timestamp' => now()->toIso8601String()];
+        $embed = ['title' => $title, 'description' => $safe, 'color' => hexdec(ltrim($color, '#')), 'fields' => [['name' => 'Website', 'value' => '[Open website]('.$context['website_url'].')', 'inline' => true], ['name' => 'Join the city', 'value' => '[Connect with FiveM]('.$context['connect_url'].')', 'inline' => true], ['name' => 'Community', 'value' => '[Join Discord]('.$context['discord_url'].')', 'inline' => true]], 'footer' => ['text' => 'Dynasty City Roleplay'], 'timestamp' => now()->toIso8601String()];
         if ($thumbnail) {
             $embed['thumbnail'] = ['url' => $thumbnail];
         }

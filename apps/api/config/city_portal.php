@@ -1,14 +1,14 @@
 <?php
 
 return [
-    'server_name' => env('CITY_NAME', 'Prestigious City Reborn'),
+    'server_name' => env('CITY_NAME', 'Dynasty City Roleplay'),
     'links' => [
         'website' => env('DISCORD_AUTOMATION_WEBSITE_URL', env('FRONTEND_URL', 'http://localhost:3000')),
         'connect' => env('DISCORD_AUTOMATION_CONNECT_URL', 'https://cfx.re/join/xmv9am'),
         'discord' => env('DISCORD_AUTOMATION_COMMUNITY_URL', 'https://discord.gg/9YJD8pWpn'),
     ],
     'guide_source' => [
-        'title' => 'Prestigious Roleplay Docs — Controls and commands',
+        'title' => 'Dynasty City Roleplay Docs — Controls and commands',
         'url' => 'https://prestigious-roleplay-2.gitbook.io/docs/player-guides/controls',
     ],
     'onboarding' => [
